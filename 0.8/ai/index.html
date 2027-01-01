@@ -1680,6 +1680,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-tool-of-a-sub-agent-that-needs-an-approval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A tool of a sub-agent that needs an approval
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-provider-that-cant-do-what-it-is-asked-for" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2272,6 +2283,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-tool-of-a-sub-agent-that-needs-an-approval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A tool of a sub-agent that needs an approval
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-provider-that-cant-do-what-it-is-asked-for" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2402,7 +2424,7 @@
 
 
 <h1 id="ai">AI<a class="headerlink" href="#ai" title="Permanent link">&para;</a></h1>
-<p>These mistakes with <code>go.laravel.com/ai</code> are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, an ID that a stream never sends, a provider that can't do what it is asked for, and an <code>enum</code> or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.</p>
+<p>These mistakes with <code>go.laravel.com/ai</code> are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, an ID that a stream never sends, a tool that a sub-agent can never run, a provider that can't do what it is asked for, and an <code>enum</code> or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.</p>
 <table>
 <thead>
 <tr>
@@ -2413,7 +2435,7 @@
 <tbody>
 <tr>
 <td><a href="#aiagent"><code>aiagent</code></a></td>
-<td>A <a href="#a-provider-and-a-failover-in-one-chain"><code>Provider</code> and a <code>Failover</code></a> in one chain, a <a href="#a-setting-of-a-conversation-that-isnt-stored">setting of a stored conversation</a> on a prompt that stores none, a <a href="#a-stepcountis-that-the-run-never-reaches"><code>StepCountIs</code> above the limit of steps</a>, a <a href="#a-threshold-above-1">threshold above 1</a>, an <a href="#an-id-that-the-stream-never-sends">ID that the stream never sends</a>, and a <a href="#a-provider-that-cant-do-what-it-is-asked-for">provider that can't do what it is asked for</a></td>
+<td>A <a href="#a-provider-and-a-failover-in-one-chain"><code>Provider</code> and a <code>Failover</code></a> in one chain, a <a href="#a-setting-of-a-conversation-that-isnt-stored">setting of a stored conversation</a> on a prompt that stores none, a <a href="#a-stepcountis-that-the-run-never-reaches"><code>StepCountIs</code> above the limit of steps</a>, a <a href="#a-threshold-above-1">threshold above 1</a>, an <a href="#an-id-that-the-stream-never-sends">ID that the stream never sends</a>, a <a href="#a-tool-of-a-sub-agent-that-needs-an-approval">sub-agent's tool that needs an approval</a>, and a <a href="#a-provider-that-cant-do-what-it-is-asked-for">provider that can't do what it is asked for</a></td>
 </tr>
 <tr>
 <td><a href="#aischema"><code>aischema</code></a></td>
@@ -2421,7 +2443,7 @@
 </tr>
 </tbody>
 </table>
-<p>Each report is the output of <code>laravelgolint</code> on the example. In the examples, <code>ctx</code> is a context of the application, <code>q</code>, <code>id</code>, and <code>key</code> are strings, <code>support</code> is an <code>ai.Definition[string]</code>, <code>lookup</code> is a tool, and <code>owner</code> is an <code>ai.Owner</code>.</p>
+<p>Each report is the output of <code>laravelgolint</code> on the example. In the examples, <code>ctx</code> is a context of the application, <code>q</code>, <code>id</code>, and <code>key</code> are strings, <code>support</code> is an <code>ai.Definition[string]</code>, <code>lookup</code> is a tool, <code>refundOrder</code> is the function of one, and <code>owner</code> is an <code>ai.Owner</code>.</p>
 <p>A stream that is answered with a context that the handler cancels is reported by <a href="../background-work/#work-that-uses-a-canceled-context"><code>backgroundctx</code></a>.</p>
 <h2 id="what-it-reports">What it reports<a class="headerlink" href="#what-it-reports" title="Permanent link">&para;</a></h2>
 <table>
@@ -2590,6 +2612,34 @@
 </tbody>
 </table>
 
+<h4 id="a-tool-of-a-sub-agent-that-needs-an-approval">A tool of a sub-agent that needs an approval<a class="headerlink" href="#a-tool-of-a-sub-agent-that-needs-an-approval" title="Permanent link">&para;</a></h4>
+<p>An agent that <code>ai.AgentTool</code> is given can't stop and wait for a person. When it calls a tool with <code>NeedsApproval()</code>, the tool doesn't run, and the whole call of the sub-agent fails. Only the parent agent is told, so you see no error.</p>
+<p>Give the tool to the agent that a person talks to. That agent can wait for the approval. When you also run the sub-agent on its own, make two agents: one with the tool, and one without it for <code>ai.AgentTool</code>.</p>
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="w"> </span>refund := ai.Function("refund", "Refunds an order.", refundOrder).
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w"> </span>   NeedsApproval()
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="gd">-billing := ai.Agent("billing").Tools(lookup, refund)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="gi">+billing := ai.Agent("billing").Tools(lookup)</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w"> </span>_ = ai.Agent("front-desk").Tools(
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w"> </span>   ai.AgentTool("ask_billing", "Investigates refunds.", billing),
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="gi">+   refund,</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w"> </span>)
+</code></pre></div>
+
+</td>
+<td>⚠️ <code>"ask_billing" can never run its tool "refund", since the tool needs an approval and a sub-agent can't wait for one: move it to the parent agent</code></td>
+</tr>
+</tbody>
+</table>
+
 <h4 id="a-provider-that-cant-do-what-it-is-asked-for">A provider that can't do what it is asked for<a class="headerlink" href="#a-provider-that-cant-do-what-it-is-asked-for" title="Permanent link">&para;</a></h4>
 <p>Not every provider makes embeddings, images, audio, transcriptions, and classifications. One that doesn't refuses the call before it sends a request. The reports are the framework's errors without their <code>ai:</code> prefix.</p>
 <table>
@@ -2680,10 +2730,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="w"> </span>_, _ = ai.Embed(q).
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="gd">-   Provider(ai.Anthropic(key)).</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="gi">+   Provider(ai.OpenAI(key)).</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w"> </span>   Run(ctx)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="w"> </span>_, _ = ai.Embed(q).
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="gd">-   Provider(ai.Anthropic(key)).</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="gi">+   Provider(ai.OpenAI(key)).</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w"> </span>   Run(ctx)
 </code></pre></div>
 
 </td>
@@ -2692,10 +2742,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="w"> </span>_, _ = ai.Image(q).
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="gd">-   Failover(ai.OpenAI(key), ai.Anthropic(key)).</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="gi">+   Failover(ai.OpenAI(key)).</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w"> </span>   Run(ctx)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="w"> </span>_, _ = ai.Image(q).
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="gd">-   Failover(ai.OpenAI(key), ai.Anthropic(key)).</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="gi">+   Failover(ai.OpenAI(key)).</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w"> </span>   Run(ctx)
 </code></pre></div>
 
 </td>
@@ -2704,10 +2754,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="w"> </span>_, _ = ai.Embed(q).
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="gd">-   Provider(ai.Failover(ai.OpenAI(key), ai.Gemini(key))).</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="gi">+   Provider(ai.OpenAI(key)).</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w"> </span>   Run(ctx)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="w"> </span>_, _ = ai.Embed(q).
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="gd">-   Provider(ai.Failover(ai.OpenAI(key), ai.Gemini(key))).</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="gi">+   Provider(ai.OpenAI(key)).</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w"> </span>   Run(ctx)
 </code></pre></div>
 
 </td>
@@ -2729,12 +2779,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="w"> </span>type Invoice struct {
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="gd">-   Priority int `json:"priority" ai:"enum=1|2|3"`</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="gi">+   Priority int `json:"priority" ai:"min=1,max=3"`</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w"> </span>}
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w"> </span>_ = ai.AgentOf[Invoice]("invoices")
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="w"> </span>type Invoice struct {
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="gd">-   Priority int `json:"priority" ai:"enum=1|2|3"`</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="gi">+   Priority int `json:"priority" ai:"min=1,max=3"`</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w"> </span>}
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w"> </span>_ = ai.AgentOf[Invoice]("invoices")
 </code></pre></div>
 
 </td>
@@ -2743,22 +2793,22 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="gi">+type Label string</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="gi">+</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="gi">+func (Label) Schema() ai.Schema {</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="gi">+   return ai.Schema{</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="gi">+       Raw: map[string]any{</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="gi">+           "type": "string", "enum": []any{"billing", "shipping"},</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="gi">+       },</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="gi">+   }</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="gi">+}</span>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="gi">+</span>
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w"> </span>type Ticket struct {
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="gd">-   Labels []string `json:"labels" ai:"enum=billing|shipping"`</span>
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="gi">+   Labels []Label `json:"labels"`</span>
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w"> </span>}
-<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w"> </span>_ = ai.AgentOf[Ticket]("triage")
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="gi">+type Label string</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="gi">+</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="gi">+func (Label) Schema() ai.Schema {</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="gi">+   return ai.Schema{</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="gi">+       Raw: map[string]any{</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="gi">+           "type": "string", "enum": []any{"billing", "shipping"},</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="gi">+       },</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="gi">+   }</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="gi">+}</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="gi">+</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="w"> </span>type Ticket struct {
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="gd">-   Labels []string `json:"labels" ai:"enum=billing|shipping"`</span>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="gi">+   Labels []Label `json:"labels"`</span>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="w"> </span>}
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="w"> </span>_ = ai.AgentOf[Ticket]("triage")
 </code></pre></div>
 
 </td>
@@ -2767,12 +2817,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="w"> </span>type Refund struct {
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="gd">-   Approved bool `json:"approved" ai:"enum=true"`</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="gi">+   Approved bool `json:"approved"`</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w"> </span>}
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w"> </span>_ = ai.AgentOf[Refund]("refunds")
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="w"> </span>type Refund struct {
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="gd">-   Approved bool `json:"approved" ai:"enum=true"`</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="gi">+   Approved bool `json:"approved"`</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w"> </span>}
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w"> </span>_ = ai.AgentOf[Refund]("refunds")
 </code></pre></div>
 
 </td>
@@ -2791,12 +2841,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="w"> </span>type State struct {
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="gd">-   Status string `json:"status" ai:"enum=open | closed"`</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="gi">+   Status string `json:"status" ai:"enum=open|closed"`</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w"> </span>}
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w"> </span>_ = ai.AgentOf[State]("states")
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="w"> </span>type State struct {
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="gd">-   Status string `json:"status" ai:"enum=open | closed"`</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="gi">+   Status string `json:"status" ai:"enum=open|closed"`</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w"> </span>}
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w"> </span>_ = ai.AgentOf[State]("states")
 </code></pre></div>
 
 </td>
@@ -2816,12 +2866,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="w"> </span>type Bill struct {
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="gd">-   Total numeric.Decimal `json:"total"`</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="gi">+   Total string `json:"total"`</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w"> </span>}
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w"> </span>_ = ai.AgentOf[Bill]("bills")
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="w"> </span>type Bill struct {
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="gd">-   Total numeric.Decimal `json:"total"`</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="gi">+   Total string `json:"total"`</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w"> </span>}
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w"> </span>_ = ai.AgentOf[Bill]("bills")
 </code></pre></div>
 
 </td>
@@ -2840,8 +2890,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nx">agent</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"openai"</span><span class="p">))</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">agent</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Failover</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"anthropic"</span><span class="p">)).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nx">agent</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"openai"</span><span class="p">))</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">agent</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Failover</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"anthropic"</span><span class="p">)).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2850,10 +2900,10 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span>
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">    </span><span class="nx">Provider</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">q</span><span class="p">)).</span>
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">    </span><span class="nx">Failover</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"anthropic"</span><span class="p">)).</span>
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">    </span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">    </span><span class="nx">Provider</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">q</span><span class="p">)).</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">    </span><span class="nx">Failover</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"anthropic"</span><span class="p">)).</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="w">    </span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2862,8 +2912,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nx">pending</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">)</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pending</span><span class="p">.</span><span class="nx">Meta</span><span class="p">(</span><span class="s">"ticket"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nx">pending</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">)</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pending</span><span class="p">.</span><span class="nx">Meta</span><span class="p">(</span><span class="s">"ticket"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2880,8 +2930,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nx">agent</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">MaxSteps</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">agent</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">StopWhen</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">StepCountIs</span><span class="p">(</span><span class="mi">20</span><span class="p">)).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nx">agent</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">MaxSteps</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">agent</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">StopWhen</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">StepCountIs</span><span class="p">(</span><span class="mi">20</span><span class="p">)).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2890,9 +2940,9 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">    </span><span class="nx">StopWhen</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">StepCountIs</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">HasToolCall</span><span class="p">(</span><span class="s">"refund"</span><span class="p">)).</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">    </span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">    </span><span class="nx">StopWhen</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">StepCountIs</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">HasToolCall</span><span class="p">(</span><span class="s">"refund"</span><span class="p">)).</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">    </span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2901,7 +2951,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Classify</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Decide</span><span class="p">(</span><span class="s">"Is it spam?"</span><span class="p">).</span><span class="nx">Threshold</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="nx">Bool</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Classify</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Decide</span><span class="p">(</span><span class="s">"Is it spam?"</span><span class="p">).</span><span class="nx">Threshold</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="nx">Bool</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2918,8 +2968,8 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nx">stream</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Stream</span><span class="p">(</span><span class="nx">ctx</span><span class="p">).</span><span class="nx">ThreadID</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span>
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">Vercel</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nx">stream</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">Prompt</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Stream</span><span class="p">(</span><span class="nx">ctx</span><span class="p">).</span><span class="nx">ThreadID</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">Vercel</span><span class="p">()</span>
 </code></pre></div>
 
 </td>
@@ -2928,7 +2978,7 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Embed</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"anthropic"</span><span class="p">)).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Embed</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Provider</span><span class="p">(</span><span class="s">"anthropic"</span><span class="p">)).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2937,12 +2987,67 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nx">provider</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Anthropic</span><span class="p">(</span><span class="nx">key</span><span class="p">)</span>
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Embed</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">provider</span><span class="p">).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nx">provider</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Anthropic</span><span class="p">(</span><span class="nx">key</span><span class="p">)</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Embed</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">Provider</span><span class="p">(</span><span class="nx">provider</span><span class="p">).</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
 <td>The provider is in a variable, which may hold another one.</td>
+</tr>
+</tbody>
+</table>
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nx">refund</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Function</span><span class="p">(</span><span class="s">"refund"</span><span class="p">,</span><span class="w"> </span><span class="s">"Refunds an order."</span><span class="p">,</span><span class="w"> </span><span class="nx">refundOrder</span><span class="p">).</span>
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="w">    </span><span class="nx">NeedsApprovalWhen</span><span class="p">(</span><span class="nx">isLarge</span><span class="p">)</span>
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="nx">billing</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Agent</span><span class="p">(</span><span class="s">"billing"</span><span class="p">).</span><span class="nx">Tools</span><span class="p">(</span><span class="nx">refund</span><span class="p">)</span>
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentTool</span><span class="p">(</span><span class="s">"ask_billing"</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">billing</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>Some calls may need no approval, and those run.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nx">refund</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Function</span><span class="p">(</span><span class="s">"refund"</span><span class="p">,</span><span class="w"> </span><span class="s">"Refunds an order."</span><span class="p">,</span><span class="w"> </span><span class="nx">refundOrder</span><span class="p">).</span>
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="w">    </span><span class="nx">NeedsApproval</span><span class="p">()</span>
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="nx">billing</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Agent</span><span class="p">(</span><span class="s">"billing"</span><span class="p">).</span><span class="nx">Tools</span><span class="p">(</span><span class="nx">refund</span><span class="p">).</span><span class="nx">PrepareStep</span><span class="p">(</span><span class="nx">prepare</span><span class="p">)</span>
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentTool</span><span class="p">(</span><span class="s">"ask_billing"</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">billing</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The function may replace the tools of a step. The same goes for <code>OnStepStart</code> and <code>Use</code>.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nx">refund</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Function</span><span class="p">(</span><span class="s">"refund"</span><span class="p">,</span><span class="w"> </span><span class="s">"Refunds an order."</span><span class="p">,</span><span class="w"> </span><span class="nx">refundOrder</span><span class="p">).</span>
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w">    </span><span class="nx">NeedsApproval</span><span class="p">()</span>
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="nx">billing</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Agent</span><span class="p">(</span><span class="s">"billing"</span><span class="p">).</span><span class="nx">Tools</span><span class="p">(</span><span class="nx">refund</span><span class="p">).</span><span class="nx">Tools</span><span class="p">(</span><span class="nx">lookup</span><span class="p">)</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentTool</span><span class="p">(</span><span class="s">"ask_billing"</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">billing</span><span class="p">)</span>
+</code></pre></div>
+
+</td>
+<td>The code doesn't show the name of <code>lookup</code>. A later <code>Tools</code> replaces a tool of the same name.</td>
+</tr>
+<tr>
+<td>
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="nx">refund</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">Function</span><span class="p">(</span><span class="s">"refund"</span><span class="p">,</span><span class="w"> </span><span class="s">"Refunds an order."</span><span class="p">,</span><span class="w"> </span><span class="nx">refundOrder</span><span class="p">).</span>
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="w">    </span><span class="nx">NeedsApproval</span><span class="p">()</span>
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentTool</span><span class="p">(</span><span class="s">"ask_billing"</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">support</span><span class="p">.</span><span class="nx">Tools</span><span class="p">(</span><span class="nx">refund</span><span class="p">))</span>
+</code></pre></div>
+
+</td>
+<td>The code doesn't show how <code>support</code> is made, and it may have a <code>PrepareStep</code>. An agent or a tool is read from a call of <code>ai</code>, or from a variable of the same package that is set once. An assignment in another package isn't seen. One from a parameter, a function, a field, or another package isn't read.</td>
 </tr>
 </tbody>
 </table>
@@ -2957,13 +3062,13 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Choice</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="w">    </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w">  </span><span class="s">`json:"name" ai:"enum=a|b"`</span>
-<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="w">    </span><span class="nx">Raw</span><span class="w">  </span><span class="p">[]</span><span class="kt">byte</span><span class="w">  </span><span class="s">`json:"raw" ai:"enum=YQ=="`</span>
-<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="w">    </span><span class="nx">Any</span><span class="w">  </span><span class="kt">any</span><span class="w">     </span><span class="s">`json:"any" ai:"enum=a"`</span>
-<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="p">}</span>
-<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>
-<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Choice</span><span class="p">](</span><span class="s">"choices"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Choice</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w">    </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w">  </span><span class="s">`json:"name" ai:"enum=a|b"`</span>
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w">    </span><span class="nx">Raw</span><span class="w">  </span><span class="p">[]</span><span class="kt">byte</span><span class="w">  </span><span class="s">`json:"raw" ai:"enum=YQ=="`</span>
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="w">    </span><span class="nx">Any</span><span class="w">  </span><span class="kt">any</span><span class="w">     </span><span class="s">`json:"any" ai:"enum=a"`</span>
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="p">}</span>
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>
+<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Choice</span><span class="p">](</span><span class="s">"choices"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2972,16 +3077,16 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Rated</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=1|2"`</span>
-<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="p">}</span>
-<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>
-<a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Review</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="w">    </span><span class="nx">Rated</span>
-<a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=low|high"`</span>
-<a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="p">}</span>
-<a id="__codelineno-26-9" name="__codelineno-26-9" href="#__codelineno-26-9"></a>
-<a id="__codelineno-26-10" name="__codelineno-26-10" href="#__codelineno-26-10"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Review</span><span class="p">](</span><span class="s">"reviews"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Rated</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=1|2"`</span>
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="p">}</span>
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>
+<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Review</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="w">    </span><span class="nx">Rated</span>
+<a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=low|high"`</span>
+<a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="p">}</span>
+<a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>
+<a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Review</span><span class="p">](</span><span class="s">"reviews"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -2990,11 +3095,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Number</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=1"`</span>
-<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="p">}</span>
-<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>
-<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Number</span><span class="p">](</span><span class="s">"numbers"</span><span class="p">).</span><span class="nx">Schema</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Schema</span><span class="p">{})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Number</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=1"`</span>
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="p">}</span>
+<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>
+<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Number</span><span class="p">](</span><span class="s">"numbers"</span><span class="p">).</span><span class="nx">Schema</span><span class="p">(</span><span class="nx">ai</span><span class="p">.</span><span class="nx">Schema</span><span class="p">{})</span>
 </code></pre></div>
 
 </td>
@@ -3003,11 +3108,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Score</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w">    </span><span class="nx">Score</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"score" ai:"enum=1|2"`</span>
-<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="p">}</span>
-<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>
-<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">Scoring</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Score</span><span class="p">](</span><span class="s">"scores"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Score</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="w">    </span><span class="nx">Score</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"score" ai:"enum=1|2"`</span>
+<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a><span class="p">}</span>
+<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>
+<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a><span class="kd">var</span><span class="w"> </span><span class="nx">Scoring</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Score</span><span class="p">](</span><span class="s">"scores"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -3016,11 +3121,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Level</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=1"`</span>
-<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="p">}</span>
-<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>
-<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">SchemaOf</span><span class="p">[</span><span class="nx">Level</span><span class="p">]()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Level</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="w">    </span><span class="nx">Level</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"level" ai:"enum=1"`</span>
+<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="p">}</span>
+<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>
+<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">SchemaOf</span><span class="p">[</span><span class="nx">Level</span><span class="p">]()</span>
 </code></pre></div>
 
 </td>
@@ -3029,12 +3134,12 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Draft</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="o">*</span><span class="nx">numeric</span><span class="p">.</span><span class="nx">Decimal</span><span class="w"> </span><span class="s">`json:"total"`</span>
-<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w">    </span><span class="nx">Tax</span><span class="w">   </span><span class="nx">numeric</span><span class="p">.</span><span class="nx">Decimal</span><span class="w">  </span><span class="s">`json:"tax,omitzero"`</span>
-<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="p">}</span>
-<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>
-<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Draft</span><span class="p">](</span><span class="s">"drafts"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Draft</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="o">*</span><span class="nx">numeric</span><span class="p">.</span><span class="nx">Decimal</span><span class="w"> </span><span class="s">`json:"total"`</span>
+<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="w">    </span><span class="nx">Tax</span><span class="w">   </span><span class="nx">numeric</span><span class="p">.</span><span class="nx">Decimal</span><span class="w">  </span><span class="s">`json:"tax,omitzero"`</span>
+<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a><span class="p">}</span>
+<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>
+<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Draft</span><span class="p">](</span><span class="s">"drafts"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
@@ -3043,11 +3148,11 @@
 <tr>
 <td>
 
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Ledger</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w">    </span><span class="nx">Totals</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">numeric</span><span class="p">.</span><span class="nx">Decimal</span><span class="w"> </span><span class="s">`json:"totals"`</span>
-<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="p">}</span>
-<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>
-<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Ledger</span><span class="p">](</span><span class="s">"ledgers"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Ledger</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a><span class="w">    </span><span class="nx">Totals</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">numeric</span><span class="p">.</span><span class="nx">Decimal</span><span class="w"> </span><span class="s">`json:"totals"`</span>
+<a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a><span class="p">}</span>
+<a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a>
+<a id="__codelineno-36-5" name="__codelineno-36-5" href="#__codelineno-36-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ai</span><span class="p">.</span><span class="nx">AgentOf</span><span class="p">[</span><span class="nx">Ledger</span><span class="p">](</span><span class="s">"ledgers"</span><span class="p">)</span>
 </code></pre></div>
 
 </td>
