@@ -1091,7 +1091,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `config/env.go:245` | error | `"config: %s is set to %q, which %w"` | Missed | #11 |
 | `config/env.go:280` | error | `"isn't true or false"` | Internal | `parseBool`'s words, which reach no user on their own: `Env.Bool`, `parseSecure`, and `parseSticky` return them to `Env.Value`, which wraps them in `config/env.go:245`. |
 | `config/filesystems.go:217` | error | `"config: LARAVEL_CLOUD_DISK_CONFIG isn't Laravel Cloud's JSON description of the environment's buckets"` | Missed | MR29 |
-| `config/filesystems.go:259` | error | `"a bucket is missing its disk, bucket, endpoint, or keys"` | Internal | `cloudDisksFromJSON`'s words, which reach no user: its only caller, at `config/filesystems.go:197-199`, drops them and records `:188` in their place. |
+| `config/filesystems.go:259` | error | `"a bucket is missing its disk, bucket, endpoint, or keys"` | Internal | `cloudDisksFromJSON`'s words, which reach no user: its only caller, at `config/filesystems.go:214-216`, drops them and records `:217` in their place. |
 | `config/hashing.go:52` | error | `"config: ARGON_MEMORY is set to %q, which must be at least 8 times ARGON_THREADS (%d)"` | Missed | MR29 |
 | `config/hashing.go:75` | error | `"isn't bcrypt, argon, or argon2id"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/hashing.go:84` | error | `"isn't a whole number from %d to %d"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |

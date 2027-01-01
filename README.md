@@ -169,7 +169,7 @@ Use the release whose minor version is that of your `go.laravel.com`, or `main` 
 | `v0.4.x` | `v0.4` |
 | `v0.3.x` | `v0.3` |
 
-With another release of Laravel Go, `laravelgolint` says so on its first line, and names the release to use. To install the one for `main`, write `@main` in place of `@latest` in the `go` commands above. It has no prebuilt binary.
+With another release of Laravel Go, `laravelgolint` says so on its first line, and names the release to use. To install the one for `main`, write `@main` in place of `@latest` in the `go` commands above. It has no prebuilt binary. `go get -tool` also moves your project to that commit of Laravel Go.
 
 A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is the newest release.
 

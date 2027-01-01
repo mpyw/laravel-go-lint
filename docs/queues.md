@@ -1351,7 +1351,7 @@ func options() (o laravel.Options) {
 ```
 
 </td>
-<td>Only a list in a <code>laravel.Options{...}</code> literal is read, not one that is assigned to the field, or one in a literal without its type, as in <code>[]*laravel.Options{{...}}</code>. A dispatch of the job is reported.</td>
+<td>Only a list in a <code>laravel.Options{...}</code> literal is read, not one that is assigned to the field, or one in a literal without its type, as in <code>[]*laravel.Options{{...}}</code>. A <code>queue.Bulk</code> of the job is reported, and <code>queue.Dispatch</code> of it does not compile.</td>
 </tr>
 <tr>
 <td>
