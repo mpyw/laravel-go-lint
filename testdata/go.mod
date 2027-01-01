@@ -3,7 +3,7 @@ module example.com/app
 go 1.27.0
 
 require (
-	github.com/gabriel-vasile/mimetype v1.4.16
+	github.com/gabriel-vasile/mimetype v1.4.17
 	github.com/google/uuid v1.6.0
 	go.laravel.com v0.7.1-0.20261230220945-37b0a07c2afe
 	go.opentelemetry.io/otel v1.48.0
