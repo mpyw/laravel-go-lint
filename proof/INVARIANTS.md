@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 40 |
-| Oracle | 410 |
+| Oracle | 411 |
 | Test | 139 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 615 |
+| Total | 616 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It also fails when a row names a control that isn't in `mutants`, or when two controls have one name. `test_all.sh` and CI run it.
 
@@ -823,7 +823,7 @@ The search area, `go.laravel.com/search`. The `searchmodel` analyzer reports wha
 
 ## AI. Agents and types
 
-The AI area, `go.laravel.com/ai`, whose analyzers `aiagent` and `aischema` report in our words, but for a provider that lacks a capability (AI14). There is no Lean model: `aiagent` reads one method chain, and the walk of `aischema` is the framework's own, on types. Line numbers are those of go.laravel.com v0.7.0, and fixture paths are under `testdata/ai/`.
+The AI area, `go.laravel.com/ai`, whose analyzers `aiagent` and `aischema` report in our words, but for a provider that lacks a capability (AI14). There is no Lean model: `aiagent` reads one method chain, or the few that make an agent and its tools, and the walk of `aischema` is the framework's own, on types. Line numbers are those of go.laravel.com v0.7.0, and fixture paths are under `testdata/ai/`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -839,6 +839,7 @@ The AI area, `go.laravel.com/ai`, whose analyzers `aiagent` and `aischema` repor
 | AI12 | The framework checks nothing inside the values of a map (`ai/schema.go:514`, `:530`), so no report there says that an answer is refused. | Oracle | The same test, with an answer whose map holds a value that isn't in its enum. |
 | AI13 | A report of a `ThreadID` or a `RunID` means that the answer doesn't hold it: only `AGUI` reads the two (`ai/stream.go:475`), and the chain goes from the `Stream` of a prompt to `Vercel` or `Response`. Both methods change the stream that they are called on (`:440`, `:447`), so a stream from a variable or a function has no report. | Oracle | `TestAnIDThatOnlyAGUISendsIsLost` serves each case of `threaded/threaded.go`, and looks for the ID in the answer. |
 | AI14 | A report of a provider is the error that the run returns, before any request and with a fake too: the registry makes the provider of the target, and asks it for the interface of the capability (`ai/provider.go:709-748`). The provider is written as a call of a function of `ai` that always gives one type, also through `WithModel` and the like, and it is the last of its chain. In a `Failover`, the first provider without the capability is the one that is named, since each is looked at before one is asked. Embeddings refuse any `Failover` (`:726`). A `Classify` without a question that the chain shows has no report, since another error comes first (`ai/classification.go:1056`). A provider by its name, a `Driver`, a `Custom`, a `CustomService`, and an `OpenAICompatible`, whose name an option changes (`ai/provider.go:682`), have none. | Oracle | `TestAProviderFailsForWhatItCantDo` runs each case of `lacking/lacking.go` with fakes that answer for every provider. `TestProvidersAreTheFrameworks`, `TestRunsAreTheFrameworks`, and `TestWordsAreTheFrameworks` hold the providers, what each can do by its type, the methods, and the words to the source. |
+| AI15 | A report of a tool of a sub-agent means that no call of it runs: `AgentTool` runs the agent and makes an error of a pause (`ai/tool.go:365` at 37b0a07c), and a tool with `NeedsApproval()` pauses each valid call (`ai/loop.go:1299`). Only the parent agent gets the error, as the result of its call. The last of `NeedsApproval` and `NeedsApprovalWhen` counts. The last tool of a name counts too (`:1189`), so a later `Tools` with that name, or with a tool whose name isn't known, has no report. Within one list, a tool whose name isn't known is taken to have another name. `PrepareStep`, `OnStepStart`, and `Use` may replace the tools of a step (`:454`, `:460`, `:473`), so an agent with one of them has no report, nor has one with a method that isn't in a list of those that keep the tools. The agent and the tool are read from a call of `ai`, or from a variable that the package declares with one and never changes. It can't see another package that sets an exported variable. | Oracle | `TestASubAgentCantRunAToolThatNeedsAnApproval` has a parent ask each sub-agent of `delegated/delegated.go`, and counts the runs of the tool. `Desk` and `Unsure` of `delegated.go` (analysistest only). |
 
 ## MW. Writes of models
 
@@ -1219,6 +1220,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR628 | Bounds that no value can meet, such as `ai:"min=2,max=1"`, or a bad pattern in a schema of one's own, refuse answers (`ai/schema.go:473`, `:481`), and aren't reported. |
 | MR629 | A tool's result that JSON can't encode, such as one with a func field, fails each call (`ai/tool.go:279`, `:325`), and `jsontype` doesn't check it. |
 | MR630 | A stream that is read twice, as with `Finish` after `Events`, gives an error the second time (`ai/stream.go:122`), and isn't reported. |
+| MR631 | A sub-agent's tool whose `NeedsApprovalWhen` is always true, or whose agent or tool comes from another package, a function, or a field, fails each call too (`ai/tool.go:366`), and isn't reported (AI15). |
 | MR632 | A stream that is given the context of a transaction, as in the function of `db.TransactionValue`, isn't reported when nothing cancels it. Its tools run after the commit, and each of their queries fails. |
 | MR640 | A report on a condition on an encrypted column may be wrong for a value that is the stored text itself, read with `Value[string]` or `Pluck[string]`, or from `db.Table`: that text equals the column (E25). The analyzer knows only that the value is a string. |
 | MR650 | A JSON path given to `OrderBySum`, or the like, such as `options->votes`, fails with an error on its key (`db/json.go:48`), and isn't reported. An order in a function that `WhereGroup` is given is dropped, so there a column with a table before it has a wrong report, though the call does nothing (E27). |

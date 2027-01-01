@@ -1432,6 +1432,10 @@ var (
 	lookup  ai.Tool
 	owner   ai.Owner
 	_       = []any{ctx, q, id, key, support, lookup, owner, numeric.Parse}
+
+	refundOrder func(context.Context, input) (string, error)
+	isLarge     func(context.Context, input) (bool, error)
+	prepare     ai.PrepareStepFn
 )
 `
 

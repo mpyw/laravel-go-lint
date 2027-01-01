@@ -1,13 +1,13 @@
 # AI
 
-These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, an ID that a stream never sends, a provider that can't do what it is asked for, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
+These mistakes with `go.laravel.com/ai` are checked today: a setting that is never stored or that a later call undoes, a limit that a run or a probability never reaches, an ID that a stream never sends, a tool that a sub-agent can never run, a provider that can't do what it is asked for, and an `enum` or a type that no answer can pass. Each compiles, and then says nothing, fails late, or has every answer of a paid model refused. The linter reports them before the first call.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), a [threshold above 1](#a-threshold-above-1), an [ID that the stream never sends](#an-id-that-the-stream-never-sends), and a [provider that can't do what it is asked for](#a-provider-that-cant-do-what-it-is-asked-for) |
+| [`aiagent`](#aiagent) | A [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, a [`StepCountIs` above the limit of steps](#a-stepcountis-that-the-run-never-reaches), a [threshold above 1](#a-threshold-above-1), an [ID that the stream never sends](#an-id-that-the-stream-never-sends), a [sub-agent's tool that needs an approval](#a-tool-of-a-sub-agent-that-needs-an-approval), and a [provider that can't do what it is asked for](#a-provider-that-cant-do-what-it-is-asked-for) |
 | [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces), and a [type that is read from text](#a-type-that-is-read-from-text) |
 
-Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q`, `id`, and `key` are strings, `support` is an `ai.Definition[string]`, `lookup` is a tool, and `owner` is an `ai.Owner`.
+Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q`, `id`, and `key` are strings, `support` is an `ai.Definition[string]`, `lookup` is a tool, `refundOrder` is the function of one, and `owner` is an `ai.Owner`.
 
 A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](background-work.md#work-that-uses-a-canceled-context).
 
@@ -184,6 +184,38 @@ A probability, a confidence, and a normalized score are at most 1. A threshold w
 
 </td>
 <td>⚠️ <code>ThreadID is never sent, since only AGUI sends it and this stream ends in Vercel: remove ThreadID</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A tool of a sub-agent that needs an approval
+
+An agent that `ai.AgentTool` is given can't stop and wait for a person. When it calls a tool with `NeedsApproval()`, the tool doesn't run, and the whole call of the sub-agent fails. Only the parent agent is told, so you see no error.
+
+Give the tool to the agent that a person talks to. That agent can wait for the approval. When you also run the sub-agent on its own, make two agents: one with the tool, and one without it for `ai.AgentTool`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ refund := ai.Function("refund", "Refunds an order.", refundOrder).
+ 	NeedsApproval()
+-billing := ai.Agent("billing").Tools(lookup, refund)
++billing := ai.Agent("billing").Tools(lookup)
+
+ _ = ai.Agent("front-desk").Tools(
+ 	ai.AgentTool("ask_billing", "Investigates refunds.", billing),
++	refund,
+ )
+```
+
+</td>
+<td>⚠️ <code>"ask_billing" can never run its tool "refund", since the tool needs an approval and a sub-agent can't wait for one: move "refund" to the parent agent</code></td>
 </tr>
 </tbody>
 </table>
@@ -507,6 +539,65 @@ _, _ = ai.Embed(q).Provider(provider).Run(ctx)
 
 </td>
 <td>The provider is in a variable, which may hold another one.</td>
+</tr>
+</tbody>
+</table>
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+refund := ai.Function("refund", "Refunds an order.", refundOrder).
+	NeedsApprovalWhen(isLarge)
+billing := ai.Agent("billing").Tools(refund)
+_ = ai.AgentTool("ask_billing", "", billing)
+```
+
+</td>
+<td>Some calls may need no approval, and those run.</td>
+</tr>
+<tr>
+<td>
+
+```go
+refund := ai.Function("refund", "Refunds an order.", refundOrder).
+	NeedsApproval()
+billing := ai.Agent("billing").Tools(refund).PrepareStep(prepare)
+_ = ai.AgentTool("ask_billing", "", billing)
+```
+
+</td>
+<td>The function may replace the tools of a step. The same goes for <code>OnStepStart</code> and <code>Use</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+refund := ai.Function("refund", "Refunds an order.", refundOrder).
+	NeedsApproval()
+billing := ai.Agent("billing").Tools(refund).Tools(lookup)
+_ = ai.AgentTool("ask_billing", "", billing)
+```
+
+</td>
+<td>The code doesn't show the name of <code>lookup</code>. A later <code>Tools</code> replaces a tool of the same name.</td>
+</tr>
+<tr>
+<td>
+
+```go
+refund := ai.Function("refund", "Refunds an order.", refundOrder).
+	NeedsApproval()
+_ = ai.AgentTool("ask_billing", "", support.Tools(refund))
+```
+
+</td>
+<td>The code doesn't show how <code>support</code> is made, and it may have a <code>PrepareStep</code>. An agent or a tool is read from a call of <code>ai</code>, or from a variable of the same package that is set once. One from a parameter, a function, a field, or another package isn't read.</td>
 </tr>
 </tbody>
 </table>
