@@ -137,6 +137,13 @@ func tagRelationOf(r random.Rand, name string) tagField {
 	return f
 }
 
+// tagAggregateTypes are the types that an aggregate's field is given, besides one
+// that fits its function.
+var tagAggregateTypes = []string{
+	"int", "*int8", "uint16", "uintptr", "*uintptr", "float32", "*float64", "bool", "*bool", "string",
+	"complex64", "**int", "Count", "*Ratio", "Done", "PtrInt", "[]byte", "Post", "any", "[1]int",
+}
+
 // tagAggregateOf draws an aggregate, of one of the relationships more often than
 // not. The framework finds a count's by the field's name.
 func tagAggregateOf(r random.Rand, i int, relations []tagField) tagField {
@@ -149,7 +156,7 @@ func tagAggregateOf(r random.Rand, i int, relations []tagField) tagField {
 	f := tagField{name: fmt.Sprintf("Agg%d", i)}
 	f.typ = map[string]string{"count": "int", "sum": "int64", "avg": "float64", "min": "string", "max": "string", "exists": "bool"}[fn]
 	if r.OneIn(2) {
-		f.typ = random.Pick(r, "int", "*int8", "uint16", "uintptr", "*uintptr", "float32", "*float64", "bool", "*bool", "string", "complex64", "**int", "Count", "*Ratio", "Done", "PtrInt", "[]byte", "Post", "any", "[1]int")
+		f.typ = random.Pick(r, tagAggregateTypes...)
 	}
 	switch fn {
 	case "count":
@@ -184,19 +191,18 @@ func tagModelOf(r random.Rand) tagModel {
 	return m
 }
 
-// leaving gives m without the mistakes of its other fields: each relationship
-// of broken but the one of keep is repaired, and no aggregate but the one of
-// keep stays.
-func (m tagModel) leaving(keep string, broken []string) string {
+// leaving gives m without the mistakes of the fields that keep doesn't name: each
+// relationship of broken but those is repaired, and no aggregate but those stays.
+func (m tagModel) leaving(keep, broken []string) string {
 	var fields []tagField
 	for i, f := range m.relations {
-		if f.name != keep && slices.Contains(broken, f.name) {
+		if !slices.Contains(keep, f.name) && slices.Contains(broken, f.name) {
 			f = m.repaired[i]
 		}
 		fields = append(fields, f)
 	}
 	for _, f := range m.aggregate {
-		if f.name == keep {
+		if slices.Contains(keep, f.name) {
 			fields = append(fields, f)
 		}
 	}
@@ -204,15 +210,20 @@ func (m tagModel) leaving(keep string, broken []string) string {
 	return tagStruct(false, fields)
 }
 
-// skipped says whether m has an aggregate of a broken relationship.
-func (m tagModel) skipped(broken []string) bool {
-	return slices.ContainsFunc(m.aggregate, func(a tagField) bool {
-		return slices.ContainsFunc(tagRelations, func(rel [2]string) bool {
-			of, _, _ := strings.Cut(a.tag, ",")
-			_, of, _ = strings.Cut(of, "=")
-			of, _, _ = strings.Cut(of, ".")
-			return slices.Contains(broken, rel[0]) && (a.name == rel[0]+"Count" || of == rel[1])
-		})
+// ofAny says whether f is an aggregate of one of the relationships, or of another
+// with the same name in snake case.
+func (f tagField) ofAny(relations []string) bool {
+	of, _, _ := strings.Cut(f.tag, ",")
+	_, of, _ = strings.Cut(of, "=")
+	of, _, _ = strings.Cut(of, ".")
+	for _, rel := range tagRelations {
+		if f.name == rel[0]+"Count" {
+			of = rel[1]
+		}
+	}
+
+	return slices.ContainsFunc(tagRelations, func(rel [2]string) bool {
+		return rel[1] == of && slices.Contains(relations, rel[0])
 	})
 }
 
@@ -271,73 +282,121 @@ func read(relation string) (panicked string) {
 }
 `
 
-// TestRelationsAgreeWithTheFramework requires that the Reader's first Issue of a
-// model be the framework's panic, and that each Issue be the panic once the other
-// mistakes are gone. So an aggregate of a broken relationship has none when it is
-// right with the relationship repaired.
+// TestRelationsAgreeWithTheFramework holds the Reader to the framework on
+// generated models.
 func TestRelationsAgreeWithTheFramework(t *testing.T) {
-	imports := generated.Imports{}
 	outcomes := map[string]int{}
 	random.Batch(t, 2, 1000, tagModelOf, func(models []tagModel, fail random.Fail) {
-		type read struct {
-			at         int
-			src, words string
-		}
-		var reads []read
-		for i, m := range models {
-			pkg := imports.Check(t, "example.com/app/w0", "package w0\n"+tagTypes+m.String())
-			got := NewReader(nil).Read(pkg.Types.Scope().Lookup("M").Type())
-			if got.opaque {
-				fail(i, "the Reader can't spell a type, in\n%s", m)
-				continue
-			}
-			if len(got.Issues) == 0 {
-				reads = append(reads, read{i, m.String(), got.Problem})
-				continue
-			}
-			reads = append(reads, read{i, m.String(), got.Issues[0].Message})
-			var broken []string
-			for _, issue := range got.Issues {
-				if slices.ContainsFunc(m.relations, func(f tagField) bool { return f.name == issue.Field.Name() }) {
-					broken = append(broken, issue.Field.Name())
-				}
-			}
-			if m.skipped(broken) {
-				outcomes["an aggregate of a broken relationship"]++
-			}
-			for _, issue := range got.Issues[1:] {
-				outcomes["another issue"]++
-				reads = append(reads, read{i, m.leaving(issue.Field.Name(), broken), issue.Message})
-			}
-		}
-		var src, root strings.Builder
-		src.WriteString("package w0\n" + tagTypes)
-		for i, r := range reads {
-			src.WriteString(strings.Replace(r.src, "type M ", fmt.Sprintf("type M%d ", i), 1))
-			fmt.Fprintf(&root, "\tF%d []M%d `model:\"has_many\"`\n", i, i)
-		}
-		src.WriteString("type Root struct {\n\tID int64\n" + root.String() + "}\n")
-		var panics []string
-		generated.Run(t, map[string]string{"main.go": tagMain, "w0/read.go": tagReads, "w0/w0.go": src.String()}, &panics)
-		for i, r := range reads {
-			panicked := strings.Replace(strings.TrimPrefix(panics[i], "model: "), fmt.Sprintf("M%d", i), "M", 1)
-			if panicked != r.words {
-				fail(r.at, "the framework panics with %q, but the Reader finds %q, in\n%s\nof\n%s", panicked, r.words, r.src, models[r.at])
-			}
-			if panicked == "" {
-				outcomes["reads"]++
-			}
-			for _, part := range tagOutcomes {
-				if strings.Contains(panicked, part) {
-					outcomes[part]++
-				}
-			}
-		}
+		requireTagsAgree(t, models, outcomes, fail)
 	})
 	t.Logf("outcomes: %v", outcomes)
-	for _, outcome := range slices.Concat(tagOutcomes, []string{"reads", "another issue", "an aggregate of a broken relationship"}) {
+	for _, outcome := range slices.Concat(tagOutcomes, []string{
+		"reads", "another issue", "an aggregate of a broken relationship", "a wrong aggregate beside a broken relationship", "two wrong aggregates",
+	}) {
 		if outcomes[outcome] < 5 {
 			t.Errorf("only %d of the generated models give %q", outcomes[outcome], outcome)
+		}
+	}
+}
+
+// TestAggregateTypesAgreeWithTheFramework holds the Reader to the framework on
+// each function with each of tagAggregateTypes. The generated models miss many of
+// these pairs.
+func TestAggregateTypesAgreeWithTheFramework(t *testing.T) {
+	var models []tagModel
+	for _, typ := range tagAggregateTypes {
+		for _, f := range []tagField{
+			{"PostsCount", typ, "count"}, {"Agg", typ, "sum=posts.votes"}, {"Agg", typ, "avg=posts.votes"},
+			{"Agg", typ, "min=posts.votes"}, {"Agg", typ, "max=posts.votes"}, {"Agg", typ, "exists=posts"},
+		} {
+			posts := []tagField{{"Posts", "[]Post", "has_many"}}
+			models = append(models, tagModel{relations: posts, repaired: posts, aggregate: []tagField{f}})
+		}
+	}
+	requireTagsAgree(t, models, map[string]int{}, func(_ int, format string, args ...any) { t.Errorf(format, args...) })
+}
+
+// requireTagsAgree requires three things of the Reader for each model:
+//   - Its first Issue is the framework's panic.
+//   - Each Issue is the panic once the other mistakes are gone. So an aggregate of
+//     a broken relationship has none when it is right with the relationship
+//     repaired.
+//   - The framework reads the fields without an Issue once the others are repaired
+//     or gone, so no Issue is missing. An aggregate of a broken relationship is
+//     gone too, since it may be wrong.
+//
+// The Reader itself says which relationships are broken. That hides no mistake of
+// its own: one that it calls broken has an Issue, which the second point checks,
+// and one that it misses is among the fields of the third.
+func requireTagsAgree(t *testing.T, models []tagModel, outcomes map[string]int, fail random.Fail) {
+	t.Helper()
+	type read struct {
+		at         int
+		src, words string
+	}
+	var reads []read
+	for i, m := range models {
+		pkg := generated.Imports{}.Check(t, "example.com/app/w0", "package w0\n"+tagTypes+m.String())
+		got := NewReader(nil).Read(pkg.Types.Scope().Lookup("M").Type())
+		if got.opaque {
+			fail(i, "the Reader can't spell a type, in\n%s", m)
+			continue
+		}
+		if len(got.Issues) == 0 {
+			reads = append(reads, read{i, m.String(), got.Problem})
+			if got.Problem == "" {
+				outcomes["reads"]++
+			}
+			continue
+		}
+		reads = append(reads, read{i, m.String(), got.Issues[0].Message})
+		var wrong, broken, silent []string
+		for _, issue := range got.Issues {
+			wrong = append(wrong, issue.Field.Name())
+		}
+		for _, f := range m.relations {
+			if slices.Contains(wrong, f.name) {
+				broken = append(broken, f.name)
+			} else {
+				silent = append(silent, f.name)
+			}
+		}
+		for _, f := range m.aggregate {
+			if f.ofAny(broken) {
+				outcomes["an aggregate of a broken relationship"]++
+			} else if !slices.Contains(wrong, f.name) {
+				silent = append(silent, f.name)
+			} else if len(broken) > 0 {
+				outcomes["a wrong aggregate beside a broken relationship"]++
+			}
+		}
+		if len(wrong)-len(broken) > 1 {
+			outcomes["two wrong aggregates"]++
+		}
+		for _, issue := range got.Issues[1:] {
+			outcomes["another issue"]++
+			reads = append(reads, read{i, m.leaving([]string{issue.Field.Name()}, broken), issue.Message})
+		}
+		reads = append(reads, read{i, m.leaving(silent, broken), ""})
+	}
+	var src, root strings.Builder
+	src.WriteString("package w0\n" + tagTypes)
+	for i, r := range reads {
+		src.WriteString(strings.Replace(r.src, "type M ", fmt.Sprintf("type M%d ", i), 1))
+		fmt.Fprintf(&root, "\tF%d []M%d `model:\"has_many\"`\n", i, i)
+	}
+	src.WriteString("type Root struct {\n\tID int64\n" + root.String() + "}\n")
+	var panics []string
+	generated.Run(t, map[string]string{"main.go": tagMain, "w0/read.go": tagReads, "w0/w0.go": src.String()}, &panics)
+	for i, r := range reads {
+		panicked := strings.Replace(strings.TrimPrefix(panics[i], "model: "), fmt.Sprintf("M%d", i), "M", 1)
+		if panicked != r.words {
+			fail(r.at, "the framework panics with %q, but the Reader finds %q, in\n%s\nof\n%s", panicked, r.words, r.src, models[r.at])
+		}
+		for _, part := range tagOutcomes {
+			if strings.Contains(panicked, part) {
+				outcomes[part]++
+			}
 		}
 	}
 }

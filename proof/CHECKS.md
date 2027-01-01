@@ -304,11 +304,13 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Y.
 
 The analyzers read schemas the way the framework's reflection reads them. Names are made with the framework's own `str.Snake` and `str.Plural`, so they match by construction.
 
-One more check keeps the schemas honest:
+More checks keep the schemas honest:
 
 | Check | What it shows |
 | --- | --- |
 | The schema oracle, [`internal/model/schema/oracle_test.go`](../internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
+| The tag oracle, [`internal/model/schema/tag_oracle_test.go`](../internal/model/schema/tag_oracle_test.go) | On random models with relationships and aggregates, each report is the framework's panic once the mistakes of the other fields are gone, and the framework reads the fields without a report. So it does for each aggregate function with each of 20 types of field |
+| The path test, [`internal/model/check/lean_test.go`](../internal/model/check/lean_test.go) | On random dotted paths, such as `posts.comments`, the report and the edit of `-fix` are those of the Lean model |
 
 [The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
 
