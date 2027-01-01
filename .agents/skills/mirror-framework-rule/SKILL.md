@@ -50,11 +50,7 @@ A check that presupposes another is reported only when that other passes. A coun
 
 ## Upgrade the framework
 
-1. Read the whole diff of the packages the analyzers check, and follow each rule that changed.
-2. Require the new version in `go.mod` and `testdata/go.mod`, and run `go mod tidy` in both.
-3. Run `python3 -I scripts/move-sites.py <old> <new>` once, on the rows of the old version. It moves the rows of `proof/SITES.md` whose site only moved, and prints the rows that a person must read.
-4. Run `TestEverySiteHasARow` in the sandbox. It gives the row of each new site. Read each site before you classify it.
-5. Update the other places that cite the framework by file and line, such as `proof/INVARIANTS.md`, the Lean files, comments, and the prose and details of `proof/SITES.md` itself. No command does this.
+The [follow-upstream](../follow-upstream/SKILL.md) skill covers how to find what a newer version breaks, and how to take it.
 
 ## Tests that can fail
 

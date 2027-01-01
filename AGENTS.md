@@ -392,12 +392,12 @@ A pull request runs only the controls that it adds or changes, but for those of 
 | `main` | The next minor version: upstream's `0.x` branch, at the commit that `go.mod` names | Everything |
 | `v0.7.x`, and so on | A released minor version | A fix of a false report, a crash, or its docs. No new check |
 
-- `main` doesn't wait for a release of Laravel Go. `go.mod` requires a commit of upstream's `0.x` by its pseudo-version. Take the newer commits in batches, one pull request for each: `go get go.laravel.com@<commit>` and `go mod tidy` at the root and in `testdata`, then read `git diff` between the two commits in the framework's repository.
+- `main` doesn't wait for a release of Laravel Go. `go.mod` requires a commit of upstream's `0.x` by its pseudo-version. Take the newer commits in batches, one pull request for each: `go get go.laravel.com@<commit>` and `go mod tidy` at the root and in `testdata`, then read `git diff` between the two commits in the framework's repository. The [follow-upstream](.agents/skills/follow-upstream/SKILL.md) skill has the steps.
 - When upstream releases v0.8.0, `main` moves to that tag, and our v0.8.0 is released from `main`. Then cut the branch `v0.8.x`, before `main` takes any newer commit. Each later release of v0.8 comes from that branch.
 - Before v1.0, only the newest released minor version gets fixes. The branches of the older ones stay, since the site and its version menu are built from them, and take a fix when somebody asks for it.
 - Fix on `main` first, then `git cherry-pick -x` to the branch of each version that gets the fix. When the bug is only in the old version, fix it on the branch alone.
 - A pull request goes to the branch that it is for, and CI, the site, and releases work the same on each: `gh workflow run tag_and_release.yml --ref v0.5.x -f version=v0.5.12`.
-- The bump of the README's version is a part of each release. On `main`, the install lines name the newest release, and the Overview names the commit. A linter that is built from `main` tells a project on a release to use that release's version (`internal/release`).
+- The bump of the README's version is a part of each release. The [release](.agents/skills/release/SKILL.md) skill has the steps. On `main`, the install lines name the newest release, and the Overview names the commit. A linter that is built from `main` tells a project on a release to use that release's version (`internal/release`).
 
 ## Working as an agent
 
