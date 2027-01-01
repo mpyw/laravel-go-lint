@@ -21,10 +21,18 @@ func Silent(r *web.Request, res *web.Response) *web.Response {
 		return web.Abort(403)
 	}
 
-	// The user is kept, and these give an error for a refusal.
+	// The user is kept, which is nil for a refusal.
 	member, _ := auth.Validate[user.Member](r, "a", "b")
 	if member == nil {
 		return web.Abort(403)
+	}
+
+	// These give an error for a refusal.
+	if _, err := auth.Validate[user.Member](r, "a", "b"); err != nil {
+		return web.Fail(err)
+	}
+	if _, err := auth.ValidateResetToken[user.Member](r, "a", "b"); err != nil {
+		return web.Fail(err)
 	}
 	if _, err := auth.ResetPassword[user.Member](r, "a", "b", "c"); err != nil {
 		return web.Fail(err)

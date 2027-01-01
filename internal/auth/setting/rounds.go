@@ -14,7 +14,7 @@ import (
 )
 
 // roundsRefused is what (hash.Hasher).Make returns for a cost that bcrypt doesn't take
-// (hash/hash.go:146-153), without the prefix "hash: ". The words are those of bcrypt's
+// (hash/hash.go:246-253), without the prefix "hash: ". The words are those of bcrypt's
 // InvalidCostError, which TestTheWordsAreTheFrameworks holds to its source.
 //
 //declscope:shared(test) // held to the framework's source
@@ -28,11 +28,13 @@ const (
 
 const (
 	roundsHasher = "go.laravel.com/hash.Hasher"
+	roundsDriver = "go.laravel.com/hash.Bcrypt"
 )
 
-// roundsCheck reports a call of (hash.Hasher).Make on a Hasher whose Rounds is a number
-// that bcrypt doesn't take. Zero stands for the default. Code may compare a constant with a
-// name before it uses it, so only a number that is written out counts.
+// roundsCheck reports a call of (hash.Hasher).Make on a Hasher of bcrypt whose Rounds is a
+// number that bcrypt doesn't take. Make doesn't read those of another driver. Zero stands
+// for the default. Code may compare a constant with a name before it uses it, so only a
+// number that is written out counts.
 //
 //declscope:shared // Run's check of this file's settings
 func roundsCheck(pass *analysis.Pass, in inspector.Cursor, call *ast.CallExpr) {
@@ -47,9 +49,9 @@ func roundsCheck(pass *analysis.Pass, in inspector.Cursor, call *ast.CallExpr) {
 	}
 }
 
-// roundsOf returns the Rounds of the Hasher that e is certain to hold: a literal, or a
-// variable of the function that is set to one where it is declared and only calls methods
-// after it. in is a node of the file.
+// roundsOf returns the Rounds of the Hasher that e is certain to hold, when its Driver is
+// certain to be bcrypt: a literal, or a variable of the function that is set to one where it
+// is declared and only calls methods after it. in is a node of the file.
 func roundsOf(info *types.Info, in inspector.Cursor, e ast.Expr) (int64, bool) {
 	e = ast.Unparen(e)
 	if id, ok := e.(*ast.Ident); ok {
@@ -62,17 +64,42 @@ func roundsOf(info *types.Info, in inspector.Cursor, e ast.Expr) (int64, bool) {
 	if !ok || !typename.Is(info.TypeOf(literal), roundsHasher) {
 		return 0, false
 	}
-	if len(literal.Elts) == 0 {
-		return 0, true
-	}
-	value := literal.Elts[0]
-	if pair, ok := value.(*ast.KeyValueExpr); ok {
-		value = pair.Value
+	rounds := int64(0)
+	for i, value := range literal.Elts {
+		field := info.TypeOf(literal).Underlying().(*types.Struct).Field(i).Name()
+		if pair, ok := value.(*ast.KeyValueExpr); ok {
+			field, value = pair.Key.(*ast.Ident).Name, pair.Value
+		}
+		switch field {
+		case "Driver":
+			if !roundsAreRead(info, value) {
+				return 0, false
+			}
+		case "Rounds":
+			if !variable.Literal(value) {
+				return 0, false
+			}
+			// The compiler refuses a number that an int can't hold.
+			rounds, _ = constant.Int64Val(constant.ToInt(info.Types[value].Value))
+		}
 	}
 
-	if !variable.Literal(value) {
-		return 0, false
-	}
+	return rounds, true
+}
 
-	return constant.Int64Val(constant.ToInt(info.Types[value].Value))
+// roundsAreRead reports whether driver, the Driver of a Hasher, is certain to be bcrypt, which
+// an empty one stands for (hash/hash.go:188).
+func roundsAreRead(info *types.Info, driver ast.Expr) bool {
+	if variable.Literal(driver) {
+		name := constant.StringVal(info.Types[driver].Value)
+
+		return name == "" || name == "bcrypt"
+	}
+	selector, ok := ast.Unparen(driver).(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	named, ok := info.Uses[selector.Sel].(*types.Const)
+
+	return ok && named.Pkg().Path()+"."+named.Name() == roundsDriver
 }

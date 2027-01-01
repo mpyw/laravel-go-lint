@@ -27,9 +27,6 @@ const (
 	denies outcome = iota
 	// answers gives a bool, and an error only when the check itself fails.
 	answers
-	// finds gives a user, which is nil for a refusal, and an error only when the check itself
-	// fails.
-	finds
 	// holds gives a bool alone.
 	holds
 	// responds makes the response that refuses, and does nothing else.
@@ -44,8 +41,7 @@ const (
 type check struct {
 	name    string
 	outcome outcome
-	// hint is what gives the denial as an error, for one that answers, and what gives no user,
-	// for one that finds one.
+	// hint is what gives the denial as an error, for one that answers.
 	hint string
 }
 
@@ -69,14 +65,14 @@ var checks = map[string]check{
 	"go.laravel.com/auth.CompleteTwoFactorChallenge":  {"auth.CompleteTwoFactorChallenge", denies, ""},
 	"go.laravel.com/auth.ConfirmTwoFactor":            {"auth.ConfirmTwoFactor", denies, ""},
 	"go.laravel.com/auth.VerifyTwoFactor":             {"auth.VerifyTwoFactor", denies, ""},
+	"go.laravel.com/auth.Validate":                    {"auth.Validate", denies, ""},
+	"go.laravel.com/auth.ValidateResetToken":          {"auth.ValidateResetToken", denies, ""},
 	"go.laravel.com/urls.Verify":                      {"urls.Verify", denies, ""},
 	"(*go.laravel.com/urls.Generator).Verify":         {"Generator.Verify", denies, ""},
 	"go.laravel.com/auth.Can":                         {"auth.Can", answers, "auth.Authorize"},
 	"go.laravel.com/auth.Allows":                      {"auth.Allows", answers, "auth.AuthorizeFor"},
 	"(go.laravel.com/auth.Ability[U]).Allowed":        {"Ability.Allowed", answers, "auth.Authorize with the ability"},
 	"(go.laravel.com/auth.GuestAbility[U]).Allowed":   {"GuestAbility.Allowed", answers, "auth.Authorize with the ability"},
-	"go.laravel.com/auth.Validate":                    {"auth.Validate", finds, "a wrong password"},
-	"go.laravel.com/auth.ValidateResetToken":          {"auth.ValidateResetToken", finds, "a wrong or expired token"},
 	"go.laravel.com/auth.CheckPassword":               {"auth.CheckPassword", holds, ""},
 	"go.laravel.com/auth.TokenCan":                    {"auth.TokenCan", holds, ""},
 	"go.laravel.com/auth.TokenCanFor":                 {"auth.TokenCanFor", holds, ""},
@@ -130,9 +126,6 @@ func Run(pass *analysis.Pass) {
 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 			case c.outcome == answers:
 				pass.ReportRangef(call, "%s refuses nobody here, since it returns false, not an error, for a user who may not: call %s, and stop when it returns an error", c.name, c.hint)
-			case c.outcome == finds:
-				// The code already has a place for the error, whatever the function returns.
-				pass.ReportRangef(call, "%s %s", c.name, c.dropped(plain))
 			}
 		}
 
@@ -343,13 +336,6 @@ func (c check) dropped(at place) string {
 			handler: "call " + c.hint + ", and return web.Fail(err) when its error isn't nil",
 			failing: "call " + c.hint + ", and return its error when it isn't nil",
 			plain:   "call " + c.hint + ", and stop when its error isn't nil",
-		}
-	case finds:
-		why = "its user, nil for " + c.hint + ", is dropped"
-		fixes = map[place]string{
-			handler: "stop when the user is nil",
-			failing: "stop when the user is nil",
-			plain:   "stop when the user is nil",
 		}
 	case holds:
 		why = "its answer is dropped"

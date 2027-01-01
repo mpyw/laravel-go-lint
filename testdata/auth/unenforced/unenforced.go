@@ -592,38 +592,24 @@ var Strangers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			_, err := auth.Validate[user.Member](r, "a@example.com", "wrong") // want `^auth\.Validate refuses nobody here, since its user, nil for a wrong password, is dropped: stop when the user is nil$`
-			if err != nil {
-				return web.Fail(err)
-			}
+			auth.Validate[user.Member](r, "a@example.com", "wrong") // want `^auth\.Validate refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
 			return done()
 		},
 		func(r *web.Request) *web.Response {
-			member, err := auth.Validate[user.Member](r, "a@example.com", "wrong")
-			if err != nil {
+			if _, err := auth.Validate[user.Member](r, "a@example.com", "wrong"); err != nil {
 				return web.Fail(err)
-			}
-			if member == nil {
-				return web.Abort(403)
 			}
 			return done()
 		},
 	},
 	{
 		func(r *web.Request) *web.Response {
-			_, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong") // want `^auth\.ValidateResetToken refuses nobody here, since its user, nil for a wrong or expired token, is dropped: stop when the user is nil$`
-			if err != nil {
-				return web.Fail(err)
-			}
+			auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong") // want `^auth\.ValidateResetToken refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
 			return done()
 		},
 		func(r *web.Request) *web.Response {
-			member, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong")
-			if err != nil {
+			if _, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong"); err != nil {
 				return web.Fail(err)
-			}
-			if member == nil {
-				return web.Abort(403)
 			}
 			return done()
 		},
@@ -666,7 +652,7 @@ func NoFix(r *web.Request, posts []int) {
 		r.HasValidSignature() // want `^Request\.HasValidSignature refuses nobody here, since its answer is dropped$`
 	})
 	each(func(int) {
-		auth.Validate[user.Member](r, "a", "b") // want `^auth\.Validate refuses nobody here, since its user, nil for a wrong password, is dropped$`
+		auth.Validate[user.Member](r, "a", "b") // want `^auth\.Validate refuses nobody here, since its error is dropped$`
 	})
 	defer auth.Authorize(r, Owner()) // want `^auth\.Authorize refuses nobody here, since its error is dropped$`
 	go auth.Authorize(r, Owner())    // want `^auth\.Authorize refuses nobody here, since its error is dropped$`

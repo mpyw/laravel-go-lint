@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
@@ -135,7 +136,7 @@ func TestAPasswordThatMayBeMissing(t *testing.T) {
 			t.Fatal(err)
 		}
 		found, err := auth.Validate[models.User](sent(ctx, "{}"), user.Email, "")
-		if err != nil {
+		if err != nil && !errors.Is(err, auth.ErrInvalidCredentials) {
 			t.Fatal(err)
 		}
 		if (found != nil) != (user.Password != "") {

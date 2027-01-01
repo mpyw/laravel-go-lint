@@ -482,12 +482,9 @@ A use of such a function that isn't a call, as in `read := auth.User[Team]`, is 
 
 A check of `go.laravel.com/auth` stops nothing itself. It gives its caller an error or an answer, and the caller has to stop. When the caller drops the result, the code after the check runs for everyone. Nothing says so: the program compiles, the page works for those who may see it, and only a test with a user who may not would show it.
 
-`auth.Can` and `auth.Allows` have a trap of their own. Their error is nil for a user who may not, so code that reads only the error lets everyone in. `auth.Validate` and `auth.ValidateResetToken` have it too: for a wrong password or token, both the user and the error are nil.
+`auth.Can` and `auth.Allows` have a trap of their own. Their error is nil for a user who may not, so code that reads only the error lets everyone in.
 
 The framework gives no message, so the report is in the linter's own words. In the examples, `UpdateTeam` is a policy function that gives an `auth.Ability[Member]`.
-
-> [!NOTE]
-> `auth.Validate` returns no error for a wrong password, which is reported upstream as [#934](https://github.com/laravel/go-framework/issues/934).
 
 <table>
 <thead>
@@ -535,14 +532,11 @@ The framework gives no message, so the report is in the linter's own words. In t
 
 ```diff
  func confirm(r *web.Request) *web.Response {
--	_, err := auth.Validate[Member](
-+	found, err := auth.Validate[Member](
+-	_, _ = auth.Validate[Member](
++	_, err := auth.Validate[Member](
  		r, login, r.Header.Get("X-Password"))
- 	if err != nil {
- 		return web.Fail(err)
- 	}
-+	if found == nil {
-+		return web.Abort(403)
++	if err != nil {
++		return web.Fail(err)
 +	}
 
  	return web.Redirect("/teams")
@@ -550,7 +544,7 @@ The framework gives no message, so the report is in the linter's own words. In t
 ```
 
 </td>
-<td>⚠️ <code>auth.Validate refuses nobody here, since its user, nil for a wrong password, is dropped: stop when the user is nil</code></td>
+<td>⚠️ <code>auth.Validate refuses nobody here, since its error is dropped: return web.Fail(err) when its error isn't nil</code></td>
 </tr>
 <tr>
 <td>
@@ -615,11 +609,10 @@ These functions are read:
 | Functions | What the code has to do with the result |
 | --- | --- |
 | `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
-| `auth.ConfirmPassword`, `auth.LogoutOtherDevices`, `auth.CompleteTwoFactorChallenge`, `auth.ConfirmTwoFactor`, and `auth.VerifyTwoFactor` | The same. Each does nothing for a wrong password or code but return the error. An `auth.ConfirmPassword` after an `auth.Attempt` whose error is kept has no report, since the login has checked the password |
+| `auth.Validate`, `auth.ValidateResetToken`, `auth.ConfirmPassword`, `auth.LogoutOtherDevices`, `auth.CompleteTwoFactorChallenge`, `auth.ConfirmTwoFactor`, and `auth.VerifyTwoFactor` | The same. Each does nothing for a wrong password, token, or code but return the error. An `auth.ConfirmPassword` after an `auth.Attempt` whose error is kept has no report, since the login has checked the password |
 | `auth.LoginWithTwoFactor` | The same. For a user with two-factor login it logs nobody in, and returns the error that leads to the page for the code |
 | `urls.Verify`, and `Verify` of a `urls.Generator` | The same. For a link that was changed or has expired, the error has the status 403 |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
-| `auth.Validate` and `auth.ValidateResetToken` | Stop when the user is nil |
 | `auth.CheckPassword`, `r.HasValidSignature`, `auth.TokenCan`, `auth.TokenCanFor`, and the `Can` method of an `auth.PersonalAccessToken` | Stop when the answer is false |
 | `web.Fail`, `web.Abort`, `web.Abortf`, `web.Invalid`, and `web.InvalidErrors` | Return the response |
 | `web.Redirect`, `web.RedirectRoute`, and `web.Back`, also with methods after them, as in `web.Back().WithInput()` | Return the response. The report says that the call does nothing, since a redirect needn't be a refusal |
@@ -1187,7 +1180,7 @@ A value is checked only when the same function shows where it comes from: a read
 
 ### cryptconfig
 
-A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher or a key. Each of these returns an error on every run. A key is never shown in a report.
+A `hash.Hasher` takes any number of `Rounds`, and `crypt` any text for a cipher or a key. Each of these returns an error on every run. `Rounds` are for bcrypt, so those of a `Hasher` with another `Driver` have no report. A key is never shown in a report.
 
 <table>
 <thead>

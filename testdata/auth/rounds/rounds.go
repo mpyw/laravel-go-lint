@@ -10,7 +10,7 @@ var Cases = []func() error{
 		return err
 	},
 	func() error {
-		_, err := (hash.Hasher{32}).Make("secret") // want `crypto/bcrypt: cost 32 is outside allowed inclusive range 4\.\.31`
+		_, err := (hash.Hasher{"", 32, 0, 0, 0}).Make("secret") // want `crypto/bcrypt: cost 32 is outside allowed inclusive range 4\.\.31`
 		return err
 	},
 	func() error {
@@ -52,6 +52,27 @@ var Cases = []func() error{
 		_, err := hash.Hasher{Rounds: few}.Make("secret")
 		return err
 	},
+	func() error {
+		_, err := hash.Hasher{Driver: hash.Bcrypt, Rounds: 3}.Make("secret") // want `crypto/bcrypt: cost 3 is outside allowed inclusive range 4\.\.31`
+		return err
+	},
+	func() error {
+		_, err := hash.Hasher{Rounds: 3, Driver: "bcrypt"}.Make("secret") // want `crypto/bcrypt: cost 3 is outside allowed inclusive range 4\.\.31`
+		return err
+	},
+	// Argon2 has no rounds.
+	func() error {
+		_, err := hash.Hasher{Driver: hash.Argon2id, Rounds: 2}.Make("secret")
+		return err
+	},
+	func() error {
+		_, err := hash.Hasher{Driver: "argon", Rounds: 2}.Make("secret")
+		return err
+	},
+	func() error {
+		_, err := hash.Hasher{"argon2id", 32, 64, 1, 1}.Make("secret")
+		return err
+	},
 	// Only a call of Make reads the rounds.
 	func() error {
 		hash.Hasher{Rounds: 2}.CheckLogin("secret", "")
@@ -60,7 +81,7 @@ var Cases = []func() error{
 }
 
 // Unsure have rounds that aren't seen, which the analyzer is silent on.
-func Unsure(rounds int) {
+func Unsure(rounds int, driver hash.Driver) {
 	_, _ = hash.Hasher{Rounds: rounds}.Make("secret")
 	changed := hash.Hasher{Rounds: 2}
 	changed.Rounds = 12
@@ -73,13 +94,19 @@ func Unsure(rounds int) {
 	_, _ = pointed.Make("secret")
 	_, _ = shared.Make("secret")
 	_, _ = built().Make("secret")
+	_, _ = hash.Hasher{Driver: driver, Rounds: 2}.Make("secret")
+	_, _ = hash.Hasher{Driver: chosen, Rounds: 2}.Make("secret")
+	_, _ = hash.Hasher{Driver: hash.Driver("bcrypt"), Rounds: 2}.Make("secret")
 	first, second := pair()
 	_, _ = first.Make("secret")
 	_, _ = second.Make("secret")
 }
 
-// few is a constant that another build may have more of.
-const few = 2
+// few and chosen are constants that another build may have other values of.
+const (
+	few    = 2
+	chosen = hash.Bcrypt
+)
 
 var shared = hash.Hasher{Rounds: 2}
 
