@@ -1158,6 +1158,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
+	"go.laravel.com/console"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -1168,6 +1169,11 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 )
+
+// An Install is a command.
+type Install struct{}
+
+func (Install) Signature() string { return "install" }
 
 type SendMail struct{}
 
@@ -1207,6 +1213,7 @@ var (
 	CountUsers = laravel.Once(count)
 	_        time.Duration
 	_        cache.Cache
+	_        console.Console
 	_        config.Config
 	_        template.FuncMap
 	_        date.Date
@@ -1917,6 +1924,8 @@ var (
 	mentionPattern = regexp.MustCompile("(?:`go\\.laravel\\.com` `|framework's own repository at `)(v[^`]+)`")
 )
 
+// TestDocsNameTheFrameworkVersionTheModulesRequire holds each page to the version, or the
+// commit, that the modules require.
 func TestDocsNameTheFrameworkVersionTheModulesRequire(t *testing.T) {
 	var want string
 	for _, path := range []string{"../../go.mod", "../../testdata/go.mod"} {

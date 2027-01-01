@@ -104,7 +104,7 @@ func Unsure(app *laravel.Registrar, value any, runner Runner, jobs []any) {
 
 	// The boot fails on these too, but may panic first.
 	_ = laravel.ListenQueued(func(Paid) *Terse { return nil })
-	_ = laravel.ListenQueued(func(Paid) any { return nil })
+	_ = laravel.ListenQueued(func(Paid) queue.Job { return nil })
 
 	// These are no jobs of an application.
 	_ = Settings{Jobs: []any{User{}}}

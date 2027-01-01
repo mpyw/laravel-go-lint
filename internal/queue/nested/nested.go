@@ -1,8 +1,8 @@
 // Package nested reports the chains and the batches that a program gives where the queue
-// takes none: a chain in a chain, a batch in a batch, and either as a job. A dispatch
+// takes none: a chain in a chain, a batch in a batch, and either as a job of Bulk. A dispatch
 // returns the error at once. A running job that adds one gets no error, and fails once its
 // Handle method is done, so its work runs again on each try. Line numbers are those of
-// go.laravel.com v0.7.0.
+// go.laravel.com 37b0a07c.
 package nested
 
 import (
@@ -26,7 +26,7 @@ const (
 	batchInMember = "a chain in a batch can't hold another batch"
 	// batchInBatch is the error of continueChain (queue/worker.go:538).
 	batchInBatch = "a batch can't hold another batch"
-	// unknown is the error of definitionOf (queue/queue.go:691). No application knows
+	// unknown is the error of definitionOf (queue/queue.go:697). No application knows
 	// either type as a job, since a list with one stops the boot.
 	unknown = "%[1]s isn't a job the application knows: add %[1]s{} to laravel.Options.Jobs"
 )
@@ -92,11 +92,8 @@ func batch(pass *analysis.Pass, group dispatch.Value, groups []dispatch.Value) {
 // framework say to list it, which would stop the boot.
 func job(pass *analysis.Pass, group dispatch.Value, name string) {
 	fix := ""
-	switch group.Taker {
-	case "go.laravel.com/queue.Dispatch":
+	if group.Taker == "go.laravel.com/queue.Bulk" {
 		fix = "it is no job: call its own Dispatch method"
-	case "(*go.laravel.com/schedule.Schedule).Job":
-		fix = "it is no job: schedule a function with Call, which calls its Dispatch method"
 	}
 	report(pass, group, fmt.Sprintf(unknown, name), fix)
 }

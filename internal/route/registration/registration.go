@@ -32,13 +32,14 @@ type method struct {
 	path int
 	// handler is whether the last argument is the route's web.Handler. The
 	// framework rejects a route without one before it reads the path
-	// (routing/table.go:182-186).
+	// (routing/table.go:191-195).
 	handler bool
 }
 
 // methods are the methods of *routing.Router that return the route they
 // register, which TestMethodsAreTheFrameworks reads from its source.
-// Resource and Singleton, which register several, aren't read.
+// Resource and Singleton, which register several, aren't read, nor is
+// MountDisk, which is given a prefix.
 var methods = map[string]method{
 	"Get":               {0, true},
 	"Post":              {0, true},
@@ -81,7 +82,7 @@ func Of(info *types.Info, call *ast.CallExpr) (Registration, bool) {
 		return Registration{}, false
 	}
 	// A fallback answers its prefix, joined with "/"
-	// (routing/table.go:153).
+	// (routing/table.go:162).
 	own, path := ast.Expr(call), "/"
 	if m.path >= 0 {
 		// The arguments may be one call of several results, as in

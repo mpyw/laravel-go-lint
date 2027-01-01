@@ -13,14 +13,16 @@ import (
 // TestMethodsAreTheFrameworks holds the table to the framework's source: a
 // method of *routing.Router that returns the route it registers takes the
 // route's path in the parameter that the framework calls uri, from, or
-// pattern, and its handler, when it has one, last.
+// pattern, and its handler, when it has one, last. MountDisk isn't in it, since its path is
+// a prefix, and since the framework matches its route apart from every other
+// (routing/table.go:140-146), so that none conflicts with it.
 func TestMethodsAreTheFrameworks(t *testing.T) {
 	routing := framework.Routing(t).Types
 	want := map[string]method{}
 	router := types.NewPointer(routing.Scope().Lookup("Router").Type())
 	for m := range types.NewMethodSet(router).Methods() {
 		sig := m.Obj().Type().(*types.Signature)
-		if !m.Obj().Exported() || sig.Results().Len() != 1 || sig.Results().At(0).Type().String() != "*go.laravel.com/routing.Route" {
+		if !m.Obj().Exported() || m.Obj().Name() == "MountDisk" || sig.Results().Len() != 1 || sig.Results().At(0).Type().String() != "*go.laravel.com/routing.Route" {
 			continue
 		}
 		params := slices.Collect(sig.Params().Variables())

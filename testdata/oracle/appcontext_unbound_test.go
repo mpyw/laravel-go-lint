@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/auth/social"
 	"go.laravel.com/broadcast"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
@@ -668,6 +669,9 @@ func TestEachReturnedFunctionPanics(t *testing.T) {
 		},
 		"go.laravel.com.OnceFor": func() {
 			_, _ = laravel.OnceFor(func(context.Context, string) (int, error) { return 0, nil })(t.Context(), "k")
+		},
+		"go.laravel.com/auth/social.UserInfo": func() {
+			_, _ = social.UserInfo("https://id.example.com/userinfo")(t.Context(), social.Token{Access: "a"})
 		},
 	}
 	returned := readReceivers(t).returned

@@ -25,17 +25,18 @@ type How int
 
 const (
 	// One is the job of a function that takes one, and dispatches it, or the
-	// workflow of one that starts it.
+	// workflow of one that starts it. Such a job is a queue.Job, so the compiler
+	// refuses one without a Handle method. The other functions take any value.
 	One How = iota
 	// Several is a job of a function that takes any number, and dispatches them.
 	// It takes a slice whose type has no name as the jobs in it (flattenJobs,
-	// queue/queue.go:465).
+	// queue/queue.go:471).
 	Several
 	// Listed is a job or a workflow that the application then knows, and nothing
 	// dispatches or starts.
 	Listed
 	// Heard is the job of laravel.ListenQueued, which dispatches one for each
-	// event, and lists the zero value of its type itself (laravel/listen.go:180).
+	// event, and lists the zero value of its type itself (laravel/listen.go:178).
 	Heard
 	// Called is a callback, which runs when the jobs of a batch or a chain end. A
 	// slice of them is one value, and no callback.
@@ -154,13 +155,11 @@ func (v Value) Fix(pass *analysis.Pass, name, source, use string) string {
 
 // InList reports whether the errors that define gives for v stop the boot, and are known.
 // The listener of a laravel.ListenQueued lists the zero value of the type of its job
-// (laravel/listen.go:180). For a pointer, that is nil, and define may panic on it first. A
-// job without a usable Handle fails each dispatch, which package handle reports at the same
-// place.
+// (laravel/listen.go:178). For a pointer, that is nil, and define may panic on it first.
 func (v Value) InList() bool {
 	_, pointer := types.Unalias(v.Type).(*types.Pointer)
 
-	return v.How == Listed || v.How == Heard && !pointer && jobtype.IsJob(v.Type)
+	return v.How == Listed || v.How == Heard && !pointer
 }
 
 // Jobs returns the jobs of the package, in the order of its source.

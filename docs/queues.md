@@ -4,7 +4,7 @@ The jobs that `go.laravel.com/queue` is given are checked today. The queue looks
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback without the method](#a-callback-without-its-method) that its place calls, such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain, a batch, or the schedule can't take, and a [job that reads the logged-in user](#a-job-that-reads-the-logged-in-user) or asks for a scope of its token |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-cant-use), such as `JobOptions`, that has a pointer receiver or another signature, so that each dispatch fails, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, one that [asks to run again and never does](#a-job-that-never-runs-again), [options](#options-that-only-matter-to-a-job-that-runs-again), such as a `Backoff`, that do nothing for a job with a single try, a [callback without the method](#a-callback-without-its-method) that its place calls, such as a job given to a chain's `Catch`, and a [chain or a batch](#a-chain-or-a-batch-where-the-queue-takes-none) that a chain or a batch can't take, and a [job that reads the logged-in user](#a-job-that-reads-the-logged-in-user) or asks for a scope of its token |
 
 <a id="workflow"></a>[`workflow`](workflows.md#workflow) is on the page of workflows.
 
@@ -21,13 +21,15 @@ Each example is a diff. The code with the `-` lines has the report, and the code
 
 ### queuejob
 
-A Go value has only the methods with a value receiver, and a pointer has them all. The queue reads the methods of what it is given, so `jobs.SendMail{}` lacks each method of `func (j *SendMail)`. The compiler says nothing, since a job is an `any`.
+A Go value has only the methods with a value receiver, and a pointer has them all. The queue reads the methods of what it is given, so `jobs.SendMail{}` lacks each method of `func (j *SendMail)`.
+
+`queue.Dispatch`, `s.Job`, and `laravel.ListenQueued` take a `queue.Job`, so the compiler refuses a value without `Handle`. It says nothing where any value goes, as in `queue.Bulk`, a chain, a batch, or `laravel.Options.Jobs`. Nor does it say a word about an optional method, such as `JobOptions`.
 
 #### A job that the queue can't run
 
 What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
 
-Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. When a list that the package can see has the pointer already, the report says only `dispatch a *jobs.SendMail`. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-cant-use).
+Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. When a list that the package can see has the pointer already, the report says only `dispatch a *jobs.SendMail`.
 
 A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a job, declare the method as `Handle(ctx context.Context) error`.
 
@@ -45,7 +47,7 @@ A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a jo
 -func (j *SendMail) Handle(ctx context.Context) error { return nil }
 +func (j SendMail) Handle(ctx context.Context) error { return nil }
 
- queue.Dispatch(r, SendMail{To: "a@example.com"})
+ queue.Bulk(r, SendMail{To: "a@example.com"})
 ```
 
 </td>
@@ -73,50 +75,12 @@ A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a jo
 <td>
 
 ```diff
- type SendDigest struct{}
-
--func (j *SendDigest) Handle(ctx context.Context) error { return nil }
-+func (j SendDigest) Handle(ctx context.Context) error { return nil }
-
- s.Job(SendDigest{}).Daily()
-```
-
-</td>
-<td>❌ <code>every dispatch of requests.SendDigest fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Paid struct{ OrderID int64 }
-
- type SendReceipt struct{ OrderID int64 }
-
--func (j *SendReceipt) Handle(ctx context.Context) error {
-+func (j SendReceipt) Handle(ctx context.Context) error {
- 	return nil
- }
-
- func queueReceipt(p Paid) SendReceipt {
- 	return SendReceipt{OrderID: p.OrderID}
- }
-
- laravel.ListenQueued(queueReceipt)
-```
-
-</td>
-<td>❌ <code>every dispatch of requests.SendReceipt fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
  type Cleanup struct{}
 
 -func (Cleanup) Handle() error { return nil }
 +func (Cleanup) Handle(ctx context.Context) error { return nil }
 
- queue.Dispatch(r, Cleanup{})
+ queue.Bulk(r, Cleanup{})
 ```
 
 </td>
@@ -132,8 +96,8 @@ A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a jo
 +
 +func (Welcome) Handle(ctx context.Context) error { return nil }
 +
--queue.Dispatch(r, User{ID: 1})
-+queue.Dispatch(r, Welcome{UserID: 1})
+-queue.Bulk(r, User{ID: 1})
++queue.Bulk(r, Welcome{UserID: 1})
 ```
 
 </td>
@@ -153,7 +117,7 @@ A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a jo
  	return nil
  }
 
--queue.Dispatch(r, ImportFinished{})
+-queue.NewBatch(Import{}, ImportFinished{}).Dispatch(r)
 +queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
@@ -168,27 +132,12 @@ A type whose `Handle` takes a `*workflow.Run` is a workflow. When you meant a jo
 
  func (Checkout) Handle(run *workflow.Run) error { return nil }
 
--queue.Dispatch(r, Checkout{OrderID: 1})
+-queue.Bulk(r, Checkout{OrderID: 1})
 +workflow.Start(r, Checkout{OrderID: 1})
 ```
 
 </td>
 <td>❌ <code>every dispatch of requests.Checkout fails, since it is a workflow: start it with workflow.Start</code></td>
-</tr>
-<tr>
-<td>
-
-```diff
- type Resize struct{ ID int64 }
-
- func (Resize) Handle(ctx context.Context) error { return nil }
-
--queue.Dispatch(r, []Resize{{ID: 1}, {ID: 2}})
-+queue.Bulk(r, []Resize{{ID: 1}, {ID: 2}})
-```
-
-</td>
-<td>❌ <code>every dispatch of []requests.Resize fails, since a slice isn't a job: dispatch each job in it</code></td>
 </tr>
 <tr>
 <td>
@@ -1175,29 +1124,6 @@ A chain holds jobs and batches, and a batch holds jobs and chains. The queue ref
 </td>
 <td>❌ <code>a chain in a batch can't hold another batch (give the outer batch the jobs of the batch, not the batch)</code></td>
 </tr>
-<tr>
-<td>
-
-```diff
- type Import struct{}
-
- func (Import) Handle(ctx context.Context) error { return nil }
-
- type Index struct{}
-
- func (Index) Handle(ctx context.Context) error { return nil }
-
--s.Job(queue.NewChain(Import{}, Index{})).Daily()
-+s.Call("import", func(ctx context.Context) error {
-+	_, err := queue.NewChain(Import{}, Index{}).Dispatch(ctx)
-+
-+	return err
-+}).Daily()
-```
-
-</td>
-<td>❌ <code>*queue.Chain isn't a job the application knows: add *queue.Chain{} to laravel.Options.Jobs (it is no job: schedule a function with Call, which calls its Dispatch method)</code></td>
-</tr>
 </tbody>
 </table>
 
@@ -1239,7 +1165,7 @@ type SendMail struct{ To string }
 func (j *SendMail) Handle(ctx context.Context) error { return nil }
 
 func send(ctx context.Context, job any) error {
-	_, err := queue.Dispatch(ctx, job)
+	_, err := queue.Bulk(ctx, job)
 	return err
 }
 
@@ -1433,7 +1359,11 @@ func options() (o laravel.Options) {
 ```go
 type SendMail struct{}
 
-func (*SendMail) Handle(ctx context.Context) error { return nil }
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (*SendMail) JobOptions() queue.Options {
+	return queue.Options{Tries: 5}
+}
 
 schedule.New(schedule.Config{}).Job(SendMail{})
 ```

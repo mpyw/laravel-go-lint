@@ -16,29 +16,35 @@ type Runner interface {
 // A Mailer has a method with the name of one of the queue's.
 type Mailer struct{}
 
-// Dispatch takes anything.
-func (Mailer) Dispatch(context.Context, any) {}
+// Bulk takes anything.
+func (Mailer) Bulk(context.Context, ...any) {}
 
-func next() (context.Context, any) { return context.Background(), Pointed{} }
+// A Slow has options that no dispatch finds, which has a report where the queue gets it.
+type Slow struct{}
 
-func all() (*queue.Queue, context.Context, any) { return nil, context.Background(), Pointed{} }
+// Handle runs the job.
+func (Slow) Handle(context.Context) error { return nil }
+
+// JobOptions asks for more tries.
+func (*Slow) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+
+func next() (context.Context, queue.Job) { return context.Background(), Slow{} }
+
+func all() (*queue.Queue, context.Context, queue.Job) { return nil, context.Background(), Slow{} }
 
 func pair() (Pointed, Pointed) { return Pointed{}, Pointed{} }
 
 func generic[T any](ctx context.Context, value T) {
 	type local struct{ Value T }
-	_, _ = queue.Dispatch(ctx, value)
-	_, _ = queue.Dispatch(ctx, Box[T]{})
+	_, _ = queue.Bulk(ctx, value, Box[T]{}, local{})
 	_, _ = queue.Bulk(ctx, []T{value})
-	_, _ = queue.Dispatch(ctx, local{})
 }
 
 // Unsure are calls that may give the queue a job that it can run, or that say
 // something else. The framework fails on most of them.
 func Unsure(ctx context.Context, job any, runner Runner, jobs []any) {
-	_, _ = queue.Dispatch(ctx, job)
+	_, _ = queue.Bulk(ctx, job, any(Pointed{}), nil)
 	_, _ = queue.Dispatch(ctx, runner)
-	_, _ = queue.Dispatch(ctx, any(Pointed{}))
 	_, _ = queue.Dispatch(ctx, nil)
 	_, _ = queue.Dispatch(next())
 	_, _ = (*queue.Queue).Dispatch(all())
@@ -50,16 +56,16 @@ func Unsure(ctx context.Context, job any, runner Runner, jobs []any) {
 	_ = queue.NewBatch(Send{}).Then(Pointed{})
 
 	// The schedule of a test may dispatch its jobs in any way.
-	s := schedule.New(schedule.Config{Dispatch: func(context.Context, any, string, string) error { return nil }})
-	s.Job(Pointed{})
-	schedule.New(schedule.Config{}).Job(Pointed{})
-	(*schedule.Schedule).Job(s, Pointed{})
+	s := schedule.New(schedule.Config{Dispatch: func(context.Context, queue.Job, string, string) error { return nil }})
+	s.Job(Slow{})
+	schedule.New(schedule.Config{}).Job(Slow{})
+	(*schedule.Schedule).Job(s, Slow{})
 
 	// A dispatch of the value has one report, though this has the pointer.
-	_ = laravel.Options{Jobs: []any{&Pointed{}, &ThenBatch{}}}
+	_ = laravel.Options{Jobs: []any{&ThenBatch{}}}
 
-	dispatch := queue.Dispatch
+	dispatch := queue.Bulk
 	_, _ = dispatch(ctx, Pointed{})
-	Mailer{}.Dispatch(ctx, Pointed{})
+	Mailer{}.Bulk(ctx, Pointed{})
 	generic(ctx, 1)
 }

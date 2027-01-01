@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/queue"
 	"go.laravel.com/session"
 
 	"example.com/app/queue/unread"
@@ -44,7 +45,7 @@ func TestAJobWithASingleTryIgnoresTheseOptions(t *testing.T) {
 			file, line := placeOf(c.at)
 			reported := len(wantsAt(t, file, line)) > 0
 			unread.Runs = 0
-			if err := workOn(t, c.job); err == nil {
+			if err := workOn(t, c.job.(queue.Job)); err == nil {
 				t.Error("the job doesn't fail")
 			}
 			if once := unread.Runs == 1; once != reported {

@@ -82,7 +82,7 @@ func generic[T any](ctx context.Context, value T) {
 
 // Unsure are calls that may give the queue what it can encode, that fail for another
 // reason first, or that have a report of another analyzer.
-func Unsure(ctx context.Context, job any, reminds chan *Remind) []laravel.Listener {
+func Unsure(ctx context.Context, job queue.Job, reminds chan *Remind) []laravel.Listener {
 	// A nil job is null, and runs.
 	var remind *Remind
 	_, _ = queue.Dispatch(ctx, remind)
@@ -90,9 +90,8 @@ func Unsure(ctx context.Context, job any, reminds chan *Remind) []laravel.Listen
 	_, _ = queue.Bulk(ctx, []*Remind{{UserID: 1}})
 
 	_, _ = queue.Dispatch(ctx, job)
-	_, _ = queue.Dispatch(ctx, any(Remind{}))
-	_, _ = queue.Dispatch(ctx, Lost{})
-	_, _ = queue.Dispatch(ctx, Pointed{})
+	_, _ = queue.Dispatch(ctx, queue.Job(Remind{}))
+	_, _ = queue.Bulk(ctx, any(Remind{}), Lost{}, Pointed{})
 	_, _ = queue.Dispatch(ctx, Misnamed{})
 	_, _ = queue.Dispatch(ctx, Closed{})
 	_, _ = queue.Dispatch(ctx, Inherited{})

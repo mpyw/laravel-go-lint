@@ -3,11 +3,11 @@ a dispatched workflow has another signature than a job
 Check: go test -count=1 ./queuejob
 
 diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
-index 2cbe1203e047..a6203a049e74 100644
+index d1476bc..6a71b12 100644
 --- a/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
-@@ -45,7 +45,7 @@
- 	_, unnamed := types.Unalias(t).(*types.Slice)
+@@ -45,7 +45,7 @@ func reason(pass *analysis.Pass, job dispatch.Value) string {
+ 	t := job.Type
  	source := jobtype.Source(jobtype.Handle, jobtype.HandleSignature)
  	switch {
 -	case jobtype.IsWorkflow(t):

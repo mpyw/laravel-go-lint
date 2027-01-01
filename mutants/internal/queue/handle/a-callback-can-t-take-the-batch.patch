@@ -7,7 +7,7 @@ diff --git a/internal/queue/handle/handle.go b/internal/queue/handle/handle.go
 +++ b/internal/queue/handle/handle.go
 @@ -34,7 +34,7 @@
  // Callbacks are the methods of a callback, with the Signatures that the framework
- // takes (queue/job.go:355).
+ // takes (queue/job.go:361).
  var Callbacks = map[string][]string{
 -	"Then":    {"(context.Context) error", "(context.Context, *go.laravel.com/queue.Batch) error"},
 +	"Then":    {"(context.Context) error"},

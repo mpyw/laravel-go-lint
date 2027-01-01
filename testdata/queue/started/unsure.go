@@ -43,7 +43,6 @@ func Unsure(ctx context.Context, value any, runner Runner, workflows *workflow.W
 	_, _ = workflows.Save(ctx, Pointed{})
 
 	// The queue is given these, and another analyzer reports them.
-	_, _ = queue.Dispatch(ctx, Onboard{})
-	_, _ = queue.Dispatch(ctx, Pointed{})
+	_, _ = queue.Bulk(ctx, Onboard{}, Pointed{})
 	_, _ = queue.Dispatch(ctx, Job{})
 }

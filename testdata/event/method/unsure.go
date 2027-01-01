@@ -7,6 +7,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/broadcast"
 	"go.laravel.com/event"
+	"go.laravel.com/queue"
 )
 
 // The oracle runs nothing of this file. But for the event of Unnamed, none here has a
@@ -86,7 +87,10 @@ func (Direct) BroadcastOn() []broadcast.Channel { return orders() }
 func (*Direct) AtDispatch() bool { return true }
 
 // A Heard has a listener that queues no job of a known type.
-type Heard interface{ ShouldQueue() error }
+type Heard interface {
+	queue.Job
+	ShouldQueue() error
+}
 
 // An Eager is an event of an unknown type.
 type Eager interface{ AtDispatch() }
@@ -95,7 +99,7 @@ func next() (context.Context, any) { return nil, Pointed{} }
 
 func send[T any](ctx context.Context, e T) error { return event.Dispatch(ctx, e) }
 
-func queued[J any](job func(Placed) J) laravel.Listener { return laravel.ListenQueued(job) }
+func queued[J queue.Job](job func(Placed) J) laravel.Listener { return laravel.ListenQueued(job) }
 
 // Unsure gives the framework events that have no report.
 func Unsure(ctx context.Context) error {

@@ -74,7 +74,7 @@ func (*reservation) Release(context.Context, time.Duration) (bool, error) { retu
 
 // workOn dispatches job to a queue, and lets a worker of it run three times. It
 // returns the error of the last run of the worker that had the job.
-func workOn(t *testing.T, job any) (last error) {
+func workOn(t *testing.T, job queue.Job) (last error) {
 	t.Helper()
 	options := laravel.Options{
 		Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler), Jobs: []any{job},
@@ -123,7 +123,7 @@ func TestAReleaseIsTheEnd(t *testing.T) {
 			file, at := placeOf(c.At)
 			reported := len(wantsAt(t, file, at)) > 0
 			released.Releases = 0
-			err := workOn(t, c.Job)
+			err := workOn(t, c.Job.(queue.Job))
 			if again := released.Releases > 1; again == reported {
 				t.Errorf("the job releases itself %d times, and an analyzer reports it: %t", released.Releases, reported)
 			}
@@ -139,7 +139,7 @@ func TestAReleaseIsTheEnd(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = app.Close() }()
-			if _, err := queue.Dispatch(app.Context(context.Background()), c.Job); err != nil || released.Releases != 1 {
+			if _, err := queue.Dispatch(app.Context(context.Background()), c.Job.(queue.Job)); err != nil || released.Releases != 1 {
 				t.Errorf("on sync, the job releases itself %d times, and gives %v", released.Releases, err)
 			}
 		})

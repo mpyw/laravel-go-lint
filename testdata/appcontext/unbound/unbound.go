@@ -1,5 +1,5 @@
 // Package unbound holds the cases of the receivers that have no application of
-// their own, and of the functions that laravel.Once returns, which appcontext
+// their own, and of the functions that laravel.Once and the like return, which appcontext
 // reports when their context has none either. The oracle runs each case of
 // Queries, Receivers, and Fine.
 package unbound
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/auth/social"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
@@ -193,6 +194,13 @@ var Receivers = []func(){
 	},
 	func() {
 		_, _ = countUsers(context.Background()) // want `laravel\.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(laravel\.Once made countUsers\))$`
+	},
+	func() {
+		profile := social.UserInfo("https://id.example.com/userinfo")
+		_, _ = profile(context.Background(), social.Token{Access: "a"}) // want `httpclient\.Stream needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(social\.UserInfo made profile\))$`
+	},
+	func() {
+		_, _ = social.UserInfo("https://id.example.com/userinfo")(context.Background(), social.Token{Access: "a"}) // want `httpclient\.Stream needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(social\.UserInfo made this function\))$`
 	},
 	func() {
 		_, _ = laravel.OnceFor(find)(context.Background(), 1) // want `laravel\.OnceFor needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`

@@ -77,6 +77,9 @@ func (*recorded) Close() error { return nil }
 
 func (c *recorded) Begin() (driver.Tx, error) { c.inside = true; return c, nil }
 
+// BeginTx takes any isolation level, which database/sql refuses for Begin alone.
+func (c *recorded) BeginTx(context.Context, driver.TxOptions) (driver.Tx, error) { return c.Begin() }
+
 func (c *recorded) Commit() error { c.inside = false; return nil }
 
 func (c *recorded) Rollback() error { c.inside = false; return nil }
@@ -90,7 +93,7 @@ func (c *recorded) ExecContext(_ context.Context, sql string, _ []driver.NamedVa
 func (c *recorded) QueryContext(_ context.Context, sql string, _ []driver.NamedValue) (driver.Rows, error) {
 	c.queries = append(c.queries, sql)
 	switch {
-	case strings.HasPrefix(sql, "select 1 from set_config("), strings.HasPrefix(sql, "select count(*) from information_schema"):
+	case strings.HasPrefix(sql, "select pg_try_advisory_xact_lock("), strings.HasPrefix(sql, "select count(*) from information_schema"):
 		return &row{value: int64(1)}, nil
 	case strings.HasPrefix(sql, "select exists("):
 		return &row{value: false}, nil

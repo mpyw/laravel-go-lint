@@ -78,6 +78,19 @@ Pass the context that Laravel gave you: the request, or the `ctx` of a job, a li
 </td>
 <td>❌ <code>config.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (ctx starts from context.Background())</code><br>This is code that starts the application itself.</td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func (Install) Run(ctx context.Context, c *console.Console) error {
+-	return laravel.Call(context.Background(), c, "migrate", "--force")
++	return laravel.Call(ctx, c, "migrate", "--force")
+ }
+```
+
+</td>
+<td>❌ <code>laravel.Call needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br><code>App.Call</code> has the application itself, so its <code>ctx</code> needs none.</td>
+</tr>
 </tbody>
 </table>
 
@@ -234,7 +247,7 @@ These start such a value. The methods that take a `ctx` are checked on it.
 ```
 
 </td>
-<td>❌ <code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (laravel.Once made countUsers)</code><br>The function of <code>laravel.OnceFor</code> is checked too.</td>
+<td>❌ <code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (laravel.Once made countUsers)</code><br>The functions of <code>laravel.OnceFor</code> and <code>social.UserInfo</code> are checked too.</td>
 </tr>
 </tbody>
 </table>

@@ -15,7 +15,6 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
-	"go.laravel.com/schedule"
 	"go.laravel.com/workflow"
 
 	"example.com/app/json/hidden"
@@ -90,36 +89,6 @@ func TestABatchAddedToItsOwnFails(t *testing.T) {
 	}
 }
 
-// TestAScheduledChainFails runs each schedule of package enclosed when its task is due. The
-// queue must refuse what one with a want dispatches, and take what each other does.
-func TestAScheduledChainFails(t *testing.T) {
-	for _, plan := range enclosed.Plans {
-		file, line := placeOf(plan)
-		t.Run(fmt.Sprintf("Plans:%d", line), func(t *testing.T) {
-			err := runQueued(enclosed.Known, func(ctx context.Context) (err error) {
-				s := schedule.New(schedule.Config{Dispatch: func(_ context.Context, job any, _, _ string) error {
-					_, err = queue.Dispatch(ctx, job)
-
-					return err
-				}})
-				plan(s)
-				if due, _ := s.Run(ctx, nil); due != 1 {
-					return errors.New("the schedule runs no task")
-				}
-
-				return err
-			})
-			want := wantsAt(t, file, line)
-			switch {
-			case len(want) == 0 && err != nil:
-				t.Errorf("no analyzer reports the task, but it fails with %q", err)
-			case len(want) > 0 && (err == nil || matching(want, strings.TrimPrefix(err.Error(), "queue: ")) == nil):
-				t.Errorf("the task gives %v, not %v", err, want)
-			}
-		})
-	}
-}
-
 // TestCurrentStepNeedsAStep runs each case of package instep. The run of one with a want,
 // which may be in the work of a step, must fail with its words, and each other complete.
 func TestCurrentStepNeedsAStep(t *testing.T) {
@@ -171,7 +140,7 @@ func TestAWorkflowStoresTheWholeModel(t *testing.T) {
 				_, err = workflow.Start(ctx, value)
 				want = []string{"old"}
 			} else {
-				_, err = queue.Dispatch(ctx, value)
+				_, err = queue.Dispatch(ctx, value.(queue.Job))
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -253,7 +222,7 @@ func TestAHiddenColumnIsLost(t *testing.T) {
 
 				return err
 			}
-			_, err := queue.Dispatch(ctx, value)
+			_, err := queue.Dispatch(ctx, value.(queue.Job))
 
 			return err
 		})

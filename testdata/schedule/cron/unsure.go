@@ -4,24 +4,25 @@ import (
 	"context"
 	"time"
 
+	queuejob "go.laravel.com/queue"
 	"go.laravel.com/schedule"
 )
-
-// Job is a job type the analyzer can't name, since %T prints the
-// dynamic type of the value it holds.
-type Job interface{ Handle() }
 
 // Box is a generic job, whose %T the analyzer doesn't spell.
 type Box[T any] struct{ V T }
 
+// Handle runs the job.
+func (Box[T]) Handle(context.Context) error { return nil }
+
 var (
-	name  = "report"
-	line  = "emails:send"
-	path  = "report.log"
-	args  = []string{"--force"}
-	days  = []time.Weekday{time.Monday}
-	d     = time.Minute
-	job   Job
+	name = "report"
+	line = "emails:send"
+	path = "report.log"
+	args = []string{"--force"}
+	days = []time.Weekday{time.Monday}
+	d    = time.Minute
+	// job is one that the analyzer can't name, since %T prints the type of the value it holds.
+	job   queuejob.Job
 	task  = S.Call("report", run)
 	queue = make(chan int)
 )
@@ -66,7 +67,6 @@ var Unsure = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Exec("node", "é").HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Job(job).HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Job(Box[int]{}).HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Job(42).HourlyAt(60) },
 	// The arguments are one call of several results, which the analyzer
 	// doesn't read.
 	func(_ Ctx, s *Sched) { s.Call("report", run).Between(times()) },

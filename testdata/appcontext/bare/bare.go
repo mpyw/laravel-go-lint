@@ -129,6 +129,7 @@ var Names = []func(){
 	func() {
 		_, _ = auth.ModelUsers[person]{}.Find(context.Background(), "1") // want `db\.Writer needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(the call here is auth\.ModelUsers\.Find\))$`
 	},
+	func() { _ = laravel.Call(context.Background(), nil, "migrate", "--force") },                    // want `laravel\.Call needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
 	func() { laravel.Background(context.Background(), func(context.Context) error { return nil }) }, // want `laravel\.Background needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
 }
 
