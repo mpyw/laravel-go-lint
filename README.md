@@ -17,7 +17,7 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
 ## Overview
 
 > [!IMPORTANT]
-> This page is for the `main` branch, which follows an unreleased version of Laravel Go. With `go.laravel.com` v0.7, use a `v0.7.x` release, and read [its docs](https://mpyw.github.io/laravel-go-lint/latest/).
+> This page is for the `main` branch, which follows an unreleased version of Laravel Go. With `go.laravel.com` v0.7, use a `v0.7.x` release, and read [its docs](https://mpyw.github.io/laravel-go-lint/).
 >
 > The analyzers here mirror `go.laravel.com` `v0.7.1-0.20261230220945-37b0a07c2afe`, which is [this commit](https://github.com/laravel/go-framework/commit/37b0a07c2afef8e0d8df32844b1aa526be50011e): its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which one to use.
 
