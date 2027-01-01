@@ -1,10 +1,12 @@
 version: 2
 updates:
-  # A new go.laravel.com gets a pull request of its own. The analyzers
-  # mirror one version's rules and messages, so the README's version test
-  # fails on it until the README names the new version: the point at which
-  # to read the framework's changes and mirror them. The oracle fails too
-  # where a message changed.
+  # main requires a commit of go.laravel.com that no release has, and somebody
+  # takes the newer ones by hand, as AGENTS.md says. So a pull request comes
+  # only for a new release, and gets its own. The analyzers mirror one
+  # version's rules and messages, so the README's version test fails on it
+  # until the README names the new version: the point at which to read the
+  # framework's changes and mirror them. The oracle fails too where a message
+  # changed.
   - package-ecosystem: gomod
     directories: [/, /testdata]
     schedule:

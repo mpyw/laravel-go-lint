@@ -3,15 +3,15 @@ the README names another framework version
 Check: go test -count=1 -run Version ./internal/readme
 
 diff --git a/README.md b/README.md
-index 8caba39a..208b066f 100644
+index c23f6c9..8e2a5d2 100644
 --- a/README.md
 +++ b/README.md
-@@ -17,7 +17,7 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
- ## Overview
- 
+@@ -19,7 +19,7 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
  > [!IMPORTANT]
--> The analyzers mirror `go.laravel.com` `v0.7.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
-+> The analyzers mirror `go.laravel.com` `v0.3.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
+ > This page is for the `main` branch, which follows an unreleased version of Laravel Go. With `go.laravel.com` v0.7, use a `v0.7.x` release, and read [its docs](https://mpyw.github.io/laravel-go-lint/latest/).
+ >
+-> The analyzers here mirror `go.laravel.com` `v0.7.1-0.20261230220945-37b0a07c2afe`, which is [this commit](https://github.com/laravel/go-framework/commit/37b0a07c2afef8e0d8df32844b1aa526be50011e): its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which one to use.
++> The analyzers here mirror `go.laravel.com` `v0.3.0`, which is [this commit](https://github.com/laravel/go-framework/commit/37b0a07c2afef8e0d8df32844b1aa526be50011e): its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which one to use.
  
  For example, `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
  
