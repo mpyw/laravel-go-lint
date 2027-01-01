@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/model"
+	"go.laravel.com/queue"
 	"go.laravel.com/queuetest"
 )
 
@@ -29,7 +30,7 @@ func (custom) Context() context.Context { return App.Context(context.Background(
 
 func wrap(ctx context.Context) context.Context { return App.Context(ctx) }
 
-func attempt() (testing.TB, context.Context, any) {
+func attempt() (testing.TB, context.Context, queue.Job) {
 	return nil, context.Background(), SendMail{}
 }
 

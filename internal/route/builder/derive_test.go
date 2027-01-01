@@ -40,6 +40,9 @@ var harmless = map[string]map[string]string{
 	"(go.laravel.com/model.embed).columns": {
 		"calls (reflect.Value).Set": "it fills its copy",
 	},
+	"(go.laravel.com/ai.Decisions).ApproveWith": {
+		"calls encoding/json/v2.Deterministic": "it makes an option for its own encoding",
+	},
 	"go.laravel.com/str.Plural": {
 		"calls go.laravel.com/str.plurals": "it reads its rules once, and gives them",
 	},
@@ -139,7 +142,8 @@ var harmless = map[string]map[string]string{
 		"changes what it is given": "it changes a copy, whose list of inputs is a copy",
 	},
 	"go.laravel.com/ai.PruneMessages": {
-		"changes what it is given": "it changes messages whose parts it copied",
+		"calls encoding/json/v2.Deterministic": "it makes an option for its own encoding",
+		"changes what it is given":             "it changes messages whose parts it copied",
 	},
 	"(*go.laravel.com/ai.PendingImage).Upload": {
 		"calls (*github.com/gabriel-vasile/mimetype.MIME).String": "it reads the type of the upload",

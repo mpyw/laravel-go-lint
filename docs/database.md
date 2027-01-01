@@ -936,7 +936,7 @@ There is no report when:
 - a loop around it may read the rows again
 - the query or the page isn't written in the function, or the query has a `Select`
 - the values aren't constants
-- the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already, and a function other than those of `model` may make the row another one
+- the loop first sets the row or its ID, calls a method of the row with a pointer receiver, or gives its address or the page to a function other than those of `model`. Each may make the row another one
 - the loop does anything after the write that isn't certain to put no row back. Any later write may do so, also one of another model or table: a hook such as `Creating`, a listener of `model.Created`, or a trigger of the database may write the row again
 
 These count as certain. After anything else, there is no report:

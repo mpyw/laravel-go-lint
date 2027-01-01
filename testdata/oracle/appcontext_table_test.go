@@ -140,6 +140,7 @@ func needyCalls(t *testing.T, ctx context.Context) map[string]func() {
 		"(go.laravel.com/feature.Scoped[S]).Value":                func() { new(feature.Scoped[*holder]).Value(ctx, perHolder) },
 		"(go.laravel.com/feature.Scoped[S]).ValueOf":              func() { new(feature.Scoped[*holder]).ValueOf(ctx, perHolder) },
 		"go.laravel.com.Background":                               func() { laravel.Background(ctx, nil) },
+		"go.laravel.com.Call":                                     func() { _ = laravel.Call(ctx, nil, "about") },
 		"go.laravel.com.OnFinish":                                 func() { laravel.OnFinish(ctx, finish) },
 		"go.laravel.com.OnFinishFor":                              func() { laravel.OnFinishFor(ctx, "k", finish) },
 		"go.laravel.com.Report":                                   func() { laravel.Report(ctx, nil) },

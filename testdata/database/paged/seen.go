@@ -545,6 +545,105 @@ var Skips = []Loop{
 
 		return nil
 	},
+	// What sets a field first changes nothing of what model.Update writes.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				yes(&posts[i].Notified)
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				func() { posts[i].Notified = true }()
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				for _, posts[i].Notified = range []bool{true} {
+				}
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				(*(&posts[i])).Notified = true
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("votes", 1).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				posts[i].Votes++
+				if err := model.Update(ctx, &posts[i], db.Values{"votes": 2}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				p := &posts[i]
+				p.Notified = true
+				if err := model.Update(ctx, p, db.Values{"notified": true}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
 }
 
 // Reads read each row.
@@ -969,169 +1068,6 @@ var Reads = []Loop{
 
 		return nil
 	},
-	// The row holds the value already, so Update writes nothing.
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				posts[i].mark()
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				marked(&posts[i])
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				mark := posts[i].mark
-				mark()
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				yes(&posts[i].Notified)
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				func() { posts[i].Notified = true }()
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				for _, posts[i].Notified = range []bool{true} {
-				}
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				(*(&posts[i])).Notified = true
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("votes", 1).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				posts[i].Votes++
-				if err := model.Update(ctx, &posts[i], db.Values{"votes": 2}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				all(posts)
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for _, p := range posts {
-				see(p.ID)
-				p.mark()
-				if err := model.Update(ctx, &p, db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
 	// The row is another one, whose delete takes none of the page.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().Chunk(ctx, 2) {
@@ -1454,22 +1390,6 @@ var Reads = []Loop{
 
 		return nil
 	},
-	// A row without the column holds false, so Update writes nothing.
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("votes", 1).Select("id").OrderBy("id").Chunk[post](ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				if err := model.Update(ctx, &posts[i], db.Values{"votes": 0}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
 	// A later call that is given the context may put the row back.
 	func(ctx, other context.Context, see func(int64)) error {
 		for posts, err := range model.Query[post]().WhereEq("status", pending).Chunk(ctx, 2) {
@@ -1784,41 +1704,6 @@ var Reads = []Loop{
 					return err
 				}
 				if err := model.Update(ctx, &slim{ID: posts[i].ID}, db.Values{"status": pending}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	// The variable may change the row, or be another one.
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				p := &posts[i]
-				marked(p)
-				if err := model.Update(ctx, p, db.Values{"notified": true}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	},
-	func(ctx, other context.Context, see func(int64)) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				see(posts[i].ID)
-				p := &posts[i]
-				p.Notified = true
-				if err := model.Update(ctx, p, db.Values{"notified": true}); err != nil {
 					return err
 				}
 			}
@@ -2252,6 +2137,125 @@ var Reads = []Loop{
 	},
 }
 
+// Missed skip rows too, but the analyzer can't be sure, so it is silent.
+var Missed = []Loop{
+	// A function that has the address may make the row another one, but this one doesn't.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				posts[i].mark()
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				marked(&posts[i])
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				mark := posts[i].mark
+				mark()
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				all(posts)
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for _, p := range posts {
+				see(p.ID)
+				p.mark()
+				if err := model.Update(ctx, &p, db.Values{"notified": true}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				p := &posts[i]
+				marked(p)
+				if err := model.Update(ctx, p, db.Values{"notified": true}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+	// A Select may give the ID of another table's row, but this one doesn't.
+	func(ctx, other context.Context, see func(int64)) error {
+		for posts, err := range model.Query[post]().WhereEq("votes", 1).Select("id").OrderBy("id").Chunk[post](ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				see(posts[i].ID)
+				if err := model.Update(ctx, &posts[i], db.Values{"votes": 0}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	},
+}
+
 var (
 	shared  context.Context
 	moving  context.Context
@@ -2331,7 +2335,7 @@ func Contexts(ctx context.Context) {
 		}
 		now := time.Now()
 		*posts[0].SeenAt = now
-		_ = model.Update(ctx, &posts[0], db.Values{"seen_at": now})
+		_ = model.Update(ctx, &posts[0], db.Values{"seen_at": now}) // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
 	}
 	for posts, err := range db.Table("paged_posts").WhereEq("notified", false).OrderBy("id").Chunk[row](ctx, 2) {
 		if err != nil {

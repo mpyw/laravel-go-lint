@@ -68,6 +68,7 @@ var Needs = map[string]string{
 	"(go.laravel.com/feature.Scoped[S]).Value":                "feature.Scoped.Value",
 	"(go.laravel.com/feature.Scoped[S]).ValueOf":              "feature.Scoped.ValueOf",
 	"go.laravel.com.Background":                               "laravel.Background",
+	"go.laravel.com.Call":                                     "laravel.Call",
 	"go.laravel.com.OnFinish":                                 "laravel.OnFinish",
 	"go.laravel.com.OnFinishFor":                              "laravel.OnFinishFor",
 	"go.laravel.com.Report":                                   "laravel.Report",

@@ -1012,7 +1012,7 @@ type Remind struct{ Wait time.Duration }
 
 func (Remind) Handle(ctx context.Context) error { return nil }
 
-func send(ctx context.Context, job any) {
+func send(ctx context.Context, job queue.Job) {
 	queue.Dispatch(ctx, job)
 }
 ```

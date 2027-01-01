@@ -6,7 +6,6 @@ import (
 	"context"
 
 	"go.laravel.com/queue"
-	"go.laravel.com/schedule"
 )
 
 // Import is a job.
@@ -95,16 +94,16 @@ var Cases = []func(ctx context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, queue.NewChain(Import{}, Index{})) // want `\*queue\.Chain isn't a job the application knows: add \*queue\.Chain\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: call its own Dispatch method\))$`
+		_, err := queue.Bulk(ctx, queue.NewChain(Import{}, Index{})) // want `\*queue\.Chain isn't a job the application knows: add \*queue\.Chain\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: call its own Dispatch method\))$`
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, queue.NewBatch(Import{})) // want `\*queue\.PendingBatch isn't a job the application knows: add \*queue\.PendingBatch\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: call its own Dispatch method\))$`
+		_, err := queue.Bulk(ctx, queue.NewBatch(Import{})) // want `\*queue\.PendingBatch isn't a job the application knows: add \*queue\.PendingBatch\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: call its own Dispatch method\))$`
 		return err
 	},
 	func(ctx context.Context) error {
 		// The chain's own Dispatch would leave out the queue.
-		_, err := queue.OnQueue("slow").Dispatch(ctx, queue.NewChain(Import{})) // want `\*queue\.Chain isn't a job the application knows: add \*queue\.Chain\{\} to laravel\.Options\.Jobs$`
+		_, err := queue.OnQueue("slow").Bulk(ctx, queue.NewChain(Import{})) // want `\*queue\.Chain isn't a job the application knows: add \*queue\.Chain\{\} to laravel\.Options\.Jobs$`
 		return err
 	},
 
@@ -141,24 +140,4 @@ func (Merge) Handle(ctx context.Context) error {
 	queue.AttemptOf(ctx).AddToBatch(queue.NewBatch(Index{})) // want `a batch can't hold another batch(?<hint> \(give AddToBatch the jobs of the batch, not the batch\))$`
 
 	return nil
-}
-
-// Plans are the schedules, whose task fails when it is due.
-var Plans = []func(s *schedule.Schedule){
-	func(s *schedule.Schedule) {
-		s.Job(queue.NewChain(Import{}, Index{})).EveryMinute() // want `\*queue\.Chain isn't a job the application knows: add \*queue\.Chain\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: schedule a function with Call, which calls its Dispatch method\))$`
-	},
-	func(s *schedule.Schedule) {
-		s.Job(queue.NewBatch(Import{})).EveryMinute() // want `\*queue\.PendingBatch isn't a job the application knows: add \*queue\.PendingBatch\{\} to laravel\.Options\.Jobs(?<hint> \(it is no job: schedule a function with Call, which calls its Dispatch method\))$`
-	},
-	func(s *schedule.Schedule) {
-		s.Job(Import{}).EveryMinute()
-	},
-	func(s *schedule.Schedule) {
-		s.Call("import", func(ctx context.Context) error {
-			_, err := queue.NewChain(Import{}, Index{}).Dispatch(ctx)
-
-			return err
-		}).EveryMinute()
-	},
 }

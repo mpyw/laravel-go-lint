@@ -8,7 +8,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. `modelcolumn` checks the auth area's `ModelUsers` too, since its `Username` is a column, and, with `internal/auth/setup`, the columns that it reads for the guards of a whole program. Users import these paths, so they stay at the top level |
 | `faker` | The model area's analyzer of the calls of a factory's faker that panic for their constant arguments, such as `Number(10, 1)`. It is an analyzer of its own since it reads constants alone, and no model |
-| `modelwrite` | The model area's analyzer of writes that go wrong without a word: a value that `model.Update` leaves out, an ID that a request chooses, a field that an `Updating` hook sets and no write takes, a `model.Delete` of a model with a `DeletedAt`, and an update of the `Value` of a `validation.Sometimes` that a request omitted. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
+| `modelwrite` | The model area's analyzer of writes that go wrong without a word: an ID that a request chooses, a field that an `Updating` hook sets and no write takes, a `model.Delete` of a model with a `DeletedAt`, and an update of the `Value` of a `validation.Sometimes` that a request omitted. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
 | `schedule` | The schedule area's analyzer, at the top level for the same reason. It reports too, in our words, the tasks that never run, those that are due at other times than their chains read, and the programs of `Exec` that never start |
 | `validationform`, `validationrule` | The validation area's analyzers: of how a form's struct is built, and of how its rules are written. `validationrule` holds the check that a pattern of `rule.Regex` or `rule.NotRegex` compiles |
 | `dbquery` | The database area's analyzer of queries, at the top level for the same reason |
@@ -66,7 +66,6 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/model/check` | The checks of calls, shared by `modelrelation` and `modelcolumn` |
 | `internal/model/fix` | The hints of the model area's reports: what to change where the framework's words name another function than the call does, or don't show the cause |
 | `internal/model/tables` | An analyzer that finds, across packages, the tables that models' `TableName` methods return and the columns their `RouteKeyName` methods return |
-| `internal/model/held` | The check of the values that `model.Update` leaves as they are, since the model holds them already |
 | `internal/model/encrypted` | The check of the conditions on a column that is stored encrypted, which no value equals, in our words. `modelcolumn` runs it |
 | `internal/model/unwritten` | The check of the fields that an `Updating` hook sets and that are never written, in our words. `modelwrite` runs it |
 | `internal/model/bound` | The check of a model that a request is read into and that is then written, so that the request chooses its ID. Its analyzer also finds, across packages, the `Rules` methods that name an ID |
@@ -133,7 +132,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the calls that build their URLs, and reports a call that leaves out a parameter that its route needs, at the call or at the route. It finds too the routes that auth's emails link to where a function that registers them is given to an application, and reports there one that lacks a parameter |
 | `internal/queue/jobtype` | The methods of a job's, a workflow's, an event's, or a command's type as the framework finds them: in the method set of the exact type. It also says how to change a method, at the type that declares it |
 | `internal/queue/dispatch` | Which calls and lists give the framework a job or a workflow, and the type of each |
-| `internal/queue/handle` | The check that a dispatched job has a `Handle` method that the queue can call |
+| `internal/queue/handle` | The check that a job in a function that takes any value, such as `queue.Bulk`, has a `Handle` method that the queue can call. The compiler checks those of the others, which take a `queue.Job` |
 | `internal/queue/workflow` | The check that a started workflow has a `Handle` method that the framework can call |
 | `internal/queue/boot` | The check that a listed job or workflow doesn't stop the boot, and an analyzer that finds, across packages, the variables that hold a list, with its types and what stops the boot. A test compares the methods that it reads with the framework's lists |
 | `internal/queue/known` | An analyzer that finds, across packages, the jobs and workflows that are listed and those that are given, and reports one that is given as a pointer and listed as a value, or the other way round, at the call or at the list |
@@ -147,7 +146,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/queue/expired` | The check of the links to a workflow whose `workflow.Expires` is zero or less, so that they expire within a second, in our words |
 | `internal/queue/bare` | The check of the operations that a workflow's `Handle` leaves to a goroutine of a `go` statement or a `WaitGroup`, and then does nothing more with the run, so that it is completed without them |
 | `internal/queue/callback` | The check that a callback of a chain or a batch has the method that its place calls, itself and not on its pointer |
-| `internal/queue/nested` | The check of the chains and the batches that are given where the queue takes none, or as a job |
+| `internal/queue/nested` | The check of the chains and the batches that are given where the queue takes none, or to `queue.Bulk` |
 | `internal/queue/step` | The check that `workflow.CurrentStep` isn't given the run |
 | `internal/queue/wholemodel` | The check of the `queue:"model"` tags of a workflow, which nothing reads |
 | `internal/queue/optional` | The check of the optional methods, such as `JobOptions` and `WorkflowOptions`, of a job that is dispatched or a workflow that is started: each time fails, since they have a pointer receiver, or another signature than the framework's |
@@ -169,7 +168,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/auth/twice` | The check of two `auth.Session` on one route, and of two providers of one user type |
 | `internal/auth/register` | The check of the providers that a package gives `(*laravel.Registrar).SocialProvider`. It is an analyzer that finds, across packages, the `Register` methods that give a name of Laravel's, and reports one once its type is listed as a package, at the name or at the list. A test compares the words and Laravel's names with the framework's source |
 | `internal/auth/unregistered` | An analyzer that finds, across packages, the social providers that are registered and the logins with one, and reports in package `main` a login with a provider that nothing registers. It asks `internal/route/handler` which handlers of other packages the program routes, by the routes of package `main` and those of `internal/auth/application` |
-| `internal/auth/setting` | The check of the constant rounds, cipher names, and keys. A test compares them and their words with the framework's and bcrypt's source |
+| `internal/auth/setting` | The check of the constant rounds of bcrypt, cipher names, and keys. A test compares them and their words with the framework's and bcrypt's source |
 | `internal/app/removed` | The middleware that code takes out of an application's stacks, and the functions that `laravel.Options.Middleware` names |
 | `internal/app/refused` | The check of the constant `TrustedProxies`, `TrustedHeaders`, and `TokenPrefix` that such a function sets and `laravel.New` refuses. `internal/app/stack` reports them |
 | `internal/app/cors` | The check of a `middleware.HandleCORS` that lets every site call with cookies, or whose pattern of an origin matches another site's. A test follows its advice on many patterns, and looks for another site that still gets in |
@@ -247,7 +246,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/lazyssa` | The SSA form of a package, built only when its code names what a check looks for |
 | `internal/typename` | Whether a type is the one that a name spells, such as `*go.laravel.com/web.Request`, for any area. Never compare the text that `types.TypeString` or `String` prints: with `type Request = web.Request`, a `*Request` prints another name. A test fails on such a comparison in any analyzer. `Function` gives the full name of a function of the framework, and "" for any other, without building a text for that one |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, what that value is, and whether a value is written out, not a constant with a name that code may compare first, for any area |
-| `internal/release` | The line that the command begins with when the project has another minor version of the framework than the linter mirrors |
+| `internal/release` | The line that the command begins with when the project has another minor version of the framework than the linter mirrors, or a release and the linter an unreleased version |
 | `internal/program` | What an analyzer needs that reports on a whole program, in package `main`, for any area. `vetted` in it runs one as `go vet` does, with the facts of direct imports alone, read from export data, for the tests |
 | `internal/correct` | A test that writes the lines of the fixtures without a report in other forms that mean the same, and demands no new report and no panic. A form that hides a value on purpose, where an analyzer stays silent, is left out in `evidence`, with the reason. Another test writes every type of the fixtures as an alias, in all packages at once, and demands the same reports on the same lines |
 | `internal/oddcode` | Writes the fixtures and the docs' examples in forms that hardly anyone uses, for the tests that no analyzer panics on, and for those of `internal/correct`. Add a change there when a panic is found that none of them shows, and its smallest code to `testdata/oddcode`. Another test runs the linter under `go vet` on `testdata/through`, where the types of the framework come from export data. Add a call there when an analyzer looks a name up in a package of the framework |
@@ -291,7 +290,7 @@ When the framework changes a rule, change the mirror in `internal/model/schema` 
 
 Keep the docs and the analyzers' behavior in sync: each report the README and the docs pages show is the output of `laravelgolint`. `internal/readme` runs every row of every `Code`/`Report` and `Code`/`Why it isn't checked` table, and each page with such tables needs its source in `settings` there. The README holds what is true of every area, and one example. Its tables stay short: one row for each analyzer in "What it checks", with one phrase of at most 90 characters, and no list of cases. A new check of an analyzer that has a row changes the topic's page, and not the README, nor say there how it is checked. `check-docs-links.py` checks the length. Each report and silent case goes on the page of its topic.
 
-The site has a folder for each minor version, such as `0.5`. `pages.yml` builds `v0.5.x` into `0.5`, and `main` into the version after the newest such branch. `latest` is another name of the newest version that has a tag, and a version without a tag is marked as unreleased. An analyzer's `URL` has `latest`, so no bump changes it.
+The site has a folder for each minor version, such as `0.5`. `pages.yml` builds `v0.5.x` into `0.5`, and `main` into the version after the newest such branch. `latest` is another name of the newest version that has a tag, and a version without a tag, such as that of `main`, is marked as unreleased. An analyzer's `URL` has `latest`, so no bump changes it.
 
 One page has one topic, such as `docs/cache.md`, so that a user finds it by its name. An area may have several. The "What it checks" of the README has the groups of pages and their order, and the site's menu takes both from there. `docs/app.md` and `docs/infra.md` were split. They stay, and only name the new page of each analyzer, since released versions link to them.
 
@@ -390,14 +389,15 @@ A pull request runs only the controls that it adds or changes, but for those of 
 
 | Branch | Holds | Takes |
 | --- | --- | --- |
-| `main` | The newest minor version, or the one that comes next | Everything |
-| `v0.5.x`, and so on | An older minor version, or the newest released one while `main` is for the next | A fix of a false report, a crash, or its docs, when somebody asks for it. No new check |
+| `main` | The next minor version: upstream's `0.x` branch, at the commit that `go.mod` names | Everything |
+| `v0.7.x`, and so on | A released minor version | A fix of a false report, a crash, or its docs. No new check |
 
-- Right before the first change for the next minor version of Laravel Go, cut a branch such as `v0.6.x` from `main`, and not earlier: until then `main` holds the same, and each fix would run CI twice. Releases of v0.6 come from `main` before the cut, and from `v0.6.x` after it.
+- `main` doesn't wait for a release of Laravel Go. `go.mod` requires a commit of upstream's `0.x` by its pseudo-version. Take the newer commits in batches, one pull request for each: `go get go.laravel.com@<commit>` and `go mod tidy` at the root and in `testdata`, then read `git diff` between the two commits in the framework's repository.
+- When upstream releases v0.8.0, `main` moves to that tag, and our v0.8.0 is released from `main`. Then cut the branch `v0.8.x`, before `main` takes any newer commit. Each later release of v0.8 comes from that branch.
 - Before v1.0, only the newest released minor version gets fixes. The branches of the older ones stay, since the site and its version menu are built from them, and take a fix when somebody asks for it.
 - Fix on `main` first, then `git cherry-pick -x` to the branch of each version that gets the fix. When the bug is only in the old version, fix it on the branch alone.
 - A pull request goes to the branch that it is for, and CI, the site, and releases work the same on each: `gh workflow run tag_and_release.yml --ref v0.5.x -f version=v0.5.12`.
-- The bump of the README's version is a part of each release.
+- The bump of the README's version is a part of each release. On `main`, the install lines name the newest release, and the Overview names the commit. A linter that is built from `main` tells a project on a release to use that release's version (`internal/release`).
 
 ## Working as an agent
 

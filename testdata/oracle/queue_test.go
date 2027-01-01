@@ -16,7 +16,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/queue"
-	"go.laravel.com/schedule"
 	"go.laravel.com/workflow"
 
 	"example.com/app/queue/boot"
@@ -267,33 +266,6 @@ func TestADispatchWithoutAHandleMethodFails(t *testing.T) {
 	for _, c := range handle.Dispatches {
 		check("Dispatches", c.Run, c.Known, c.Bad, c.Run)
 	}
-	for _, p := range handle.Plans {
-		check("Plans", p.Add, p.Known, p.Bad, func(ctx context.Context) (err error) {
-			s := schedule.New(schedule.Config{Dispatch: func(_ context.Context, job any, _, _ string) error {
-				_, err = queue.Dispatch(ctx, job)
-
-				return err
-			}})
-			p.Add(s)
-			if due, _ := s.Run(ctx, nil); due != 1 {
-				return errors.New("the schedule runs no task")
-			}
-
-			return err
-		})
-	}
-	for _, listener := range handle.Listeners {
-		file, line := placeOf(listener)
-		t.Run(fmt.Sprintf("Listeners:%d", line), func(t *testing.T) {
-			app, err := queueApp(laravel.Options{Listeners: []laravel.Listener{listener()}})
-			if err == nil {
-				_ = app.Close()
-			}
-			if reported := len(wantsAt(t, file, line)) > 0; reported != (err != nil) {
-				t.Errorf("an analyzer reports the listener: %t, but the boot gives %v", reported, err)
-			}
-		})
-	}
 }
 
 // A receipt is the job of a listener that returns a pointer to it.
@@ -308,7 +280,7 @@ func (r receipt) JobOptions() queue.Options { return queue.Options{Tries: int(r.
 // nil pointer.
 func TestAPointerIsNoFixForAListenersJob(t *testing.T) {
 	got := panicOf(func() {
-		listener := laravel.ListenQueued(func(handle.Paid) *receipt { return &receipt{1} })
+		listener := laravel.ListenQueued(func(struct{}) *receipt { return &receipt{1} })
 		_, _ = queueApp(laravel.Options{Listeners: []laravel.Listener{listener}})
 	})
 	if got == "" {

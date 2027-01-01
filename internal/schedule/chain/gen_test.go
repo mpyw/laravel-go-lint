@@ -36,7 +36,13 @@ import (
 const genVars = `
 type Digest struct{}
 
-type Job interface{ Handle() }
+func (Digest) Handle(context.Context) error { return nil }
+
+type Cleanup int
+
+func (Cleanup) Handle(context.Context) error { return nil }
+
+type Job interface{ Handle(context.Context) error }
 
 func run(context.Context) error { return nil }
 
@@ -312,15 +318,13 @@ func (g gen) ctor() (string, map[string]any) {
 	jobs := []struct {
 		code string
 		name any
-	}{{"Digest{}", "w0.Digest"}, {"&Digest{}", "*w0.Digest"}, {"42", "int"}}
+	}{{"Digest{}", "w0.Digest"}, {"&Digest{}", "*w0.Digest"}, {"Cleanup(42)", "w0.Cleanup"}}
 	if !g.known {
-		// The analyzer names an int's task, which fmt calls int, only
-		// from a defined type, and an interface's never.
+		// The analyzer never names the task of an interface.
 		jobs = append(jobs, struct {
 			code string
 			name any
 		}{"vjob", nil})
-		jobs[2].name = nil
 	}
 	j := jobs[g.IntN(len(jobs))]
 

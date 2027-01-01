@@ -94,7 +94,7 @@ func parameter(params []*ast.Field, names []string) (int, How, bool) {
 		for _, name := range field.Names {
 			if slices.Contains(names, name.Name) {
 				switch types.ExprString(field.Type) {
-				case "any":
+				case "any", "Job", "queue.Job":
 					return place, One, true
 				case "...any":
 					return place, Several, true

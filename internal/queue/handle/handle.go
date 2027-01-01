@@ -1,6 +1,7 @@
-// Package handle reports the values that are dispatched as jobs, and that the
-// queue can't run, since their type has no method Handle(ctx context.Context)
-// error, such as a value whose Handle has a pointer receiver.
+// Package handle reports the values that are dispatched as jobs in a function that takes
+// any value, such as queue.Bulk or queue.NewChain, and that the queue can't run, since their
+// type has no method Handle(ctx context.Context) error, such as a value whose Handle has a
+// pointer receiver.
 package handle
 
 import (
@@ -17,9 +18,9 @@ import (
 // Run reports each dispatch of a value without a Handle method. The framework
 // has two messages, and which one it gives depends on laravel.Options.Jobs. A
 // type that isn't in it fails each dispatch, with words that say to add the type
-// (definitionOf, queue/queue.go:688). When it is there, laravel.New fails (define,
-// queue/job.go:368), or each dispatch does when the type is a callback
-// (encode, queue/queue.go:642). A report says what is true of all three.
+// (definitionOf, queue/queue.go:694). When it is there, laravel.New fails (define,
+// queue/job.go:374), or each dispatch does when the type is a callback
+// (encode, queue/queue.go:648). A report says what is true of all three.
 func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 	for _, job := range jobs {
 		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
@@ -32,7 +33,7 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 }
 
 // Callbacks are the methods of a callback, with the Signatures that the framework
-// takes (queue/job.go:355).
+// takes (queue/job.go:361).
 var Callbacks = map[string][]string{
 	"Then":    {"(context.Context) error", "(context.Context, *go.laravel.com/queue.Batch) error"},
 	"Catch":   {"(context.Context, error) error", "(context.Context, *go.laravel.com/queue.Batch, error) error"},
@@ -42,7 +43,6 @@ var Callbacks = map[string][]string{
 // reason says why the framework can't run job, and the fix.
 func reason(pass *analysis.Pass, job dispatch.Value) string {
 	t := job.Type
-	_, unnamed := types.Unalias(t).(*types.Slice)
 	source := jobtype.Source(jobtype.Handle, jobtype.HandleSignature)
 	switch {
 	case jobtype.IsWorkflow(t):
@@ -53,13 +53,11 @@ func reason(pass *analysis.Pass, job dispatch.Value) string {
 		return jobtype.Because(jobtype.PointerReceiver(jobtype.Handle, "job"), job.Fix(pass, jobtype.Handle, source, "dispatch"))
 	case IsCallback(t):
 		return "it is a callback, not a job: give it to " + place(t)
-	case !unnamed && !holdsJobs(t):
+	case !holdsJobs(t):
 		return "it isn't a job: give it a method Handle(ctx context.Context) error"
-	case job.How == dispatch.Several:
-		return "the queue doesn't look into a slice whose type has a name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)
 	}
 
-	return "a slice isn't a job: dispatch each job in it"
+	return "the queue doesn't look into a slice whose type has a name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)
 }
 
 // holdsJobs reports whether t is a slice of jobs, or of values that may be jobs.

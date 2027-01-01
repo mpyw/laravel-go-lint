@@ -257,6 +257,21 @@ var Cases = []Case{
 
 		return nil
 	}},
+	{Left: "select count(*) from paged_posts where notified = 0", Run: func(ctx context.Context) error {
+		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				posts[i].Notified = true
+				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil { // want `^Chunk skips rows here, since this write takes rows out of its query, which moves the next page: range over ChunkByID$`
+					return err
+				}
+			}
+		}
+
+		return nil
+	}},
 }
 
 // Right are right, or read what the check doesn't.
@@ -636,25 +651,6 @@ var Right = []Case{
 			}
 			for i := range posts {
 				if err := model.Update(ctx, &posts[i], db.Values{"votes": 2}); err != nil {
-					return err
-				}
-			}
-		}
-
-		return nil
-	}},
-}
-
-// Sets set a field first, which model.Update then may leave.
-var Sets = []Case{
-	{Left: "", Run: func(ctx context.Context) error {
-		for posts, err := range model.Query[post]().WhereEq("notified", false).Chunk(ctx, 2) {
-			if err != nil {
-				return err
-			}
-			for i := range posts {
-				posts[i].Notified = true
-				if err := model.Update(ctx, &posts[i], db.Values{"notified": true}); err != nil {
 					return err
 				}
 			}

@@ -19,7 +19,8 @@ func (*Tested) Handle(context.Context) error { return nil }
 // Cases are the dispatches, on an application that knows jobs.All.
 var Cases = []func(ctx context.Context) error{
 	func(ctx context.Context) error {
-		return queue.DispatchSync(ctx, jobs.Mail{}) // want `every dispatch of jobs\.Mail fails, since its Handle method has a pointer receiver and the job is a value: dispatch a \*jobs\.Mail$`
+		_, err := queue.Bulk(ctx, jobs.Mail{}) // want `every dispatch of jobs\.Mail fails, since its Handle method has a pointer receiver and the job is a value: dispatch a \*jobs\.Mail$`
+		return err
 	},
 	func(ctx context.Context) error {
 		return queue.DispatchSync(ctx, jobs.Import{}) // want `every dispatch of jobs\.Import fails, since its Middleware method has a pointer receiver and the job is a value: dispatch a \*jobs\.Import$`
@@ -45,6 +46,6 @@ var Cases = []func(ctx context.Context) error{
 
 // Unsure dispatches jobs whose value a list may have, or whose pointer only a test lists.
 func Unsure(ctx context.Context) {
-	_, _ = queue.Dispatch(ctx, jobs.Both{}) // want `every dispatch of jobs\.Both fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
-	_, _ = queue.Dispatch(ctx, Tested{})    // want `every dispatch of onlypointer\.Tested fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
+	_, _ = queue.Bulk(ctx, jobs.Both{}) // want `every dispatch of jobs\.Both fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
+	_, _ = queue.Bulk(ctx, Tested{})    // want `every dispatch of onlypointer\.Tested fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
 }

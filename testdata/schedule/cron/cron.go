@@ -30,6 +30,9 @@ var Commands = []string{"emails:send", "reports:build"}
 // Digest is a job.
 type Digest struct{}
 
+// Handle runs the job.
+func (Digest) Handle(context.Context) error { return nil }
+
 func run(context.Context) error { return nil }
 
 // expr, at, and n hold values the framework accepts, which the analyzer

@@ -653,7 +653,7 @@ Each method with a mistake has a report of its own, at each value of the list, o
 > Once the framework calls a `WorkflowOptions`, new runs go to its `Queue`, and the unfinished ones stay on theirs. Have a worker work both when you deploy, or no new run goes on.
 
 > [!NOTE]
-> A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `workflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
+> A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Bulk` is `queuejob`'s to report, and a job given to `workflow.Start` is `workflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
 
 #### A workflow in a form that the application doesn't know
 

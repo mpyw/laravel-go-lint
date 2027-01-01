@@ -80,8 +80,9 @@ var Named = map[string]string{
 // Returned are the functions that return a function that panics on a context
 // without the application, by the name in the panic.
 var Returned = map[string]string{
-	"go.laravel.com.Once":    "laravel.Once",
-	"go.laravel.com.OnceFor": "laravel.OnceFor",
+	"go.laravel.com.Once":                 "laravel.Once",
+	"go.laravel.com.OnceFor":              "laravel.OnceFor",
+	"go.laravel.com/auth/social.UserInfo": "httpclient.Stream",
 }
 
 // A Receiver is a value without an application of its own.

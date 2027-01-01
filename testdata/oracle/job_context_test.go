@@ -60,18 +60,18 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 	for _, c := range []struct {
 		name    string
 		options any
-		job     func(id int64) any
+		job     func(id int64) queue.Job
 	}{
-		{"Reindex", debounced.Reindex.JobOptions, func(id int64) any { return debounced.Reindex{PostID: id} }},
-		{"Refresh", (*debounced.Refresh).JobOptions, func(id int64) any { return &debounced.Refresh{ID: fmt.Sprint(id)} }},
-		{"Publish", debounced.Publish.JobOptions, func(id int64) any { return debounced.Publish{Post: &debounced.Post{ID: id}} }},
-		{"Greet", debounced.Greet.JobOptions, func(id int64) any { return debounced.Greet{User: &debounced.Post{ID: id}} }},
-		{"Render", debounced.Render.JobOptions, func(id int64) any { return debounced.Render{RunwayID: id} }},
-		{"Tally", debounced.Tally.JobOptions, func(id int64) any { return debounced.Tally{PostID: id} }},
-		{"Stamp", debounced.Stamp.JobOptions, func(id int64) any { return debounced.Stamp{PostID: id} }},
-		{"Retitle", debounced.Retitle.JobOptions, func(id int64) any { return debounced.Retitle{PostID: id} }},
-		{"Summarize", debounced.Summarize.JobOptions, func(id int64) any { return debounced.Summarize{PostID: id} }},
-		{"RebuildSitemap", debounced.RebuildSitemap.JobOptions, func(id int64) any { return debounced.RebuildSitemap{PostID: id} }},
+		{"Reindex", debounced.Reindex.JobOptions, func(id int64) queue.Job { return debounced.Reindex{PostID: id} }},
+		{"Refresh", (*debounced.Refresh).JobOptions, func(id int64) queue.Job { return &debounced.Refresh{ID: fmt.Sprint(id)} }},
+		{"Publish", debounced.Publish.JobOptions, func(id int64) queue.Job { return debounced.Publish{Post: &debounced.Post{ID: id}} }},
+		{"Greet", debounced.Greet.JobOptions, func(id int64) queue.Job { return debounced.Greet{User: &debounced.Post{ID: id}} }},
+		{"Render", debounced.Render.JobOptions, func(id int64) queue.Job { return debounced.Render{RunwayID: id} }},
+		{"Tally", debounced.Tally.JobOptions, func(id int64) queue.Job { return debounced.Tally{PostID: id} }},
+		{"Stamp", debounced.Stamp.JobOptions, func(id int64) queue.Job { return debounced.Stamp{PostID: id} }},
+		{"Retitle", debounced.Retitle.JobOptions, func(id int64) queue.Job { return debounced.Retitle{PostID: id} }},
+		{"Summarize", debounced.Summarize.JobOptions, func(id int64) queue.Job { return debounced.Summarize{PostID: id} }},
+		{"RebuildSitemap", debounced.RebuildSitemap.JobOptions, func(id int64) queue.Job { return debounced.RebuildSitemap{PostID: id} }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			file, line := placeOf(c.options)
@@ -124,7 +124,7 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 // must give none. Note fails, so that its Failed runs too.
 func TestAJobHasNoUser(t *testing.T) {
 	for _, c := range []struct {
-		job   any
+		job   queue.Job
 		reads []any
 		fails bool
 	}{

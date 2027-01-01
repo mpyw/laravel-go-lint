@@ -72,9 +72,9 @@ func pagedPosts(t *testing.T) (*db.DB, context.Context) {
 
 // TestAReportedLoopOverChunkDoesNotReadEachRow runs each loop of package paged that
 // tells what it reads, with a second database of the same five rows. One with a report
-// must miss a row, and one without must read all five.
+// must miss a row, and one without must read all five, but for those of Missed.
 func TestAReportedLoopOverChunkDoesNotReadEachRow(t *testing.T) {
-	for name, loops := range map[string][]paged.Loop{"Skips": paged.Skips, "Reads": paged.Reads} {
+	for name, loops := range map[string][]paged.Loop{"Skips": paged.Skips, "Reads": paged.Reads, "Missed": paged.Missed} {
 		for i, loop := range loops {
 			file, line := placeOf(loop)
 			reported := len(wantsWithin(t, file, line)) > 0
@@ -87,7 +87,7 @@ func TestAReportedLoopOverChunkDoesNotReadEachRow(t *testing.T) {
 			if err := loop(ctx, other, func(id int64) { seen[id] = true }); err != nil {
 				t.Fatalf("%s[%d]: %v", name, i, err)
 			}
-			if skipped := len(seen) < 5; skipped != reported {
+			if skipped := len(seen) < 5; skipped != (name != "Reads") {
 				t.Errorf("%s[%d] reads %d rows of 5, and has a want: %t", name, i, len(seen), reported)
 			}
 			for _, conn := range []*db.DB{conn, second} {

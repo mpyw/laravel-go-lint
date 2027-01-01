@@ -17,7 +17,9 @@ Go analyzers for [Laravel Go](https://go.laravel.com). They find mistakes before
 ## Overview
 
 > [!IMPORTANT]
-> The analyzers mirror `go.laravel.com` `v0.7.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which release to use.
+> This page is for the `main` branch, which follows an unreleased version of Laravel Go. With `go.laravel.com` v0.7, use a `v0.7.x` release, and read [its docs](https://mpyw.github.io/laravel-go-lint/).
+>
+> The analyzers here mirror `go.laravel.com` `v0.7.1-0.20261230220945-37b0a07c2afe`, which is [this commit](https://github.com/laravel/go-framework/commit/37b0a07c2afef8e0d8df32844b1aa526be50011e): its rules, and its panic messages word for word. Another version may check other things, or say them in other words. [Versions](#versions) says which one to use.
 
 For example, `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
 
@@ -156,21 +158,22 @@ golangci-lint custom  # writes ./custom-gcl
 
 ## Versions
 
-Use the release whose minor version is that of your `go.laravel.com`:
+Use the release whose minor version is that of your `go.laravel.com`, or `main` for a version that isn't released yet:
 
 | laravel-go-lint | `go.laravel.com` |
 | --- | --- |
+| `main` | The commit in the [Overview](#overview) |
 | `v0.7.x` | `v0.7` |
 | `v0.6.x` | `v0.6` |
 | `v0.5.x` | `v0.5` |
 | `v0.4.x` | `v0.4` |
 | `v0.3.x` | `v0.3` |
 
-With another minor version, `laravelgolint` says so on its first line, and names the release to use.
+With another release of Laravel Go, `laravelgolint` says so on its first line, and names the release to use. To install the one for `main`, write `@main` in place of `@latest` in the `go` commands above. It has no prebuilt binary. `go get -tool` also moves your project to that commit of Laravel Go.
 
-A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is for the newest framework version that laravel-go-lint supports.
+A patch release can add checks and analyzers, so it may report code that the one before it did not. Pin a version if your CI must not change on its own. `@latest` is the newest release.
 
-The newest minor version gets the fixes and the new checks. An older one gets a fix only when somebody asks for it in an [issue](https://github.com/mpyw/laravel-go-lint/issues).
+New checks go to `main`, and are released with the next minor version. The newest released one gets fixes. An older one gets a fix only when somebody asks for it in an [issue](https://github.com/mpyw/laravel-go-lint/issues).
 
 > [!NOTE]
 > This is how releases are numbered today, not a promise. Both projects are before v1.0, and the scheme may change, for example when a change here needs a minor version of its own. The release notes will say so.
@@ -229,7 +232,7 @@ Each topic of Laravel Go has a page. It shows every report of its analyzers, and
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation) | Relationship names that the model doesn't have |
 | | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
 | | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
-| | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
+| | [`modelwrite`](docs/models.md#modelwrite) | IDs that a client chooses, deletes that aren't soft, and hooks whose change is lost |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |

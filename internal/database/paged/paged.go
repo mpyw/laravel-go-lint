@@ -10,7 +10,7 @@
 // Chunk reads each page with an offset (db/read.go:1201, model/query.go:769), so a
 // page skips as many rows as the last one took out of the match. Nothing fails, and
 // a table with fewer rows than a page passes. ChunkByID filters past the last key
-// instead. Line numbers are those of go.laravel.com v0.7.0.
+// instead. Line numbers are those of go.laravel.com 37b0a07c.
 //
 // A write counts only when it takes the page's own row out of the match for certain:
 // a delete of it, or an update of a column that a condition of the query compares
@@ -185,7 +185,7 @@ func reversed(links []call.Call) []call.Call {
 
 // kept reports whether a method of a query leaves it a plain select of rows of one
 // table, so that a row that is deleted leaves the match. Select may give the ID of
-// another table's row, or leave out a column that model.Update compares.
+// another table's row.
 func kept(name string) bool {
 	return slices.ContainsFunc([]string{"Where", "OrWhere", "Has", "OrHas", "DoesntHave", "OrDoesntHave", "OrderBy", "With"}, func(prefix string) bool {
 		return strings.HasPrefix(name, prefix)
@@ -316,9 +316,8 @@ type body struct {
 	// the rows that hold the address of one, as p := &posts[i] does.
 	page           types.Object
 	rows, pointers map[types.Object]bool
-	// touched are the places that may change a field of a row, and moved those
-	// that may make it another row.
-	touched, moved []ast.Node
+	// moved are the places that may make a row another one.
+	moved []ast.Node
 	// unsure are the ends of what may put a row back, when it has run.
 	unsure []token.Pos
 }
@@ -330,11 +329,8 @@ func (b *body) read(block *ast.BlockStmt) {
 	// kept are the arguments of functions that change fields of a row, and not its ID.
 	kept := map[ast.Node]bool{}
 	set := func(to ast.Expr) {
-		if b.within(to) {
-			b.touched = append(b.touched, to)
-			if b.identifies(to) {
-				b.moved = append(b.moved, to)
-			}
+		if b.within(to) && b.identifies(to) {
+			b.moved = append(b.moved, to)
 		}
 	}
 	ast.Inspect(block, func(n ast.Node) bool {
@@ -364,28 +360,19 @@ func (b *body) read(block *ast.BlockStmt) {
 		case *ast.StarExpr:
 			harmless[ast.Unparen(n.X)] = true
 		case *ast.UnaryExpr:
-			if n.Op == token.AND && b.within(n.X) && !harmless[n] {
-				b.touched = append(b.touched, n)
-				// Who has the address may make the row another one.
-				if b.identifies(n.X) && !kept[n] {
-					b.moved = append(b.moved, n)
-				}
+			// Who has the address may make the row another one.
+			if n.Op == token.AND && b.within(n.X) && !harmless[n] && b.identifies(n.X) && !kept[n] {
+				b.moved = append(b.moved, n)
 			}
 		case *ast.SelectorExpr:
 			harmless[ast.Unparen(n.X)] = true
 			// A method with a pointer receiver takes the row's address.
-			if method, ok := b.info.Uses[n.Sel].(*types.Func); ok && b.within(n.X) && isPointer(method.Signature().Recv().Type()) {
-				b.touched = append(b.touched, n)
-				if b.identifies(n.X) {
-					b.moved = append(b.moved, n)
-				}
+			if method, ok := b.info.Uses[n.Sel].(*types.Func); ok && b.within(n.X) && isPointer(method.Signature().Recv().Type()) && b.identifies(n.X) {
+				b.moved = append(b.moved, n)
 			}
 		case *ast.Ident:
-			if (b.is(n) || b.pointer(n)) && !harmless[n] {
-				b.touched = append(b.touched, n)
-				if !kept[n] {
-					b.moved = append(b.moved, n)
-				}
+			if (b.is(n) || b.pointer(n)) && !harmless[n] && !kept[n] {
+				b.moved = append(b.moved, n)
 			}
 		}
 
@@ -427,9 +414,6 @@ func (b *body) called(expr *ast.CallExpr, harmless, kept map[ast.Node]bool) {
 		for _, arg := range c.Args {
 			kept[ast.Unparen(arg)] = true
 		}
-	}
-	if c.Owner == call.Model && (c.Name == "Update" || c.Name == "Delete") && len(c.Args) > 1 {
-		harmless[ast.Unparen(c.Args[1])] = true
 	}
 }
 
@@ -688,10 +672,6 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 			return false
 		}
 		if c.Name == "Update" {
-			// Update leaves a column whose field already holds the value.
-			if before(b.touched, expr) {
-				return false
-			}
 			// An Updating hook may change the values.
 			if updating, _, _ := types.LookupFieldOrMethod(b.query.model, true, nil, "Updating"); updating != nil {
 				return false

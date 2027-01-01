@@ -10,6 +10,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/app/ended"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
 )
@@ -39,7 +40,7 @@ func New(pass *analysis.Pass, roots *root.Roots) *Receivers {
 
 // Needs is the name that the panic of a call gives, when the call needs the
 // application in its context since what it is called on has none: a receiver, or
-// a function that laravel.Once returned. Why is a hint, for a call whose code doesn't
+// a function that one of the framework returned, as laravel.Once does. Why is a hint, for a call whose code doesn't
 // show what name means, or "".
 func (r *Receivers) Needs(call *ast.CallExpr) (name, why string, ok bool) {
 	fn := typeutil.StaticCallee(r.pass.TypesInfo, call)
@@ -54,7 +55,9 @@ func (r *Receivers) Needs(call *ast.CallExpr) (name, why string, ok bool) {
 		}
 		name, ok = table.Returned[fn.FullName()]
 		if id, isVariable := ast.Unparen(call.Fun).(*ast.Ident); isVariable {
-			why = name + " made " + id.Name
+			why = ended.Name(fn) + " made " + id.Name
+		} else if maker := ended.Name(fn); maker != name {
+			why = maker + " made this function"
 		}
 
 		return name, why, ok
