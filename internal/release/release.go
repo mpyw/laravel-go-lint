@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 )
 
@@ -34,13 +35,18 @@ func byVet(args []string) bool {
 const first = "v0.3"
 
 // compare says that the linter is for the version ours, and the project has theirs. It is ""
-// when one isn't known, or both have the same minor version.
+// when one isn't known, or both have the same minor version. A linter for commits that no
+// release has isn't for a project on the release before them.
 func compare(ours, theirs string) string {
 	mine, its := semver.MajorMinor(ours), semver.MajorMinor(theirs)
-	if mine == "" || its == "" || mine == its {
+	what, ahead := "this release is for "+framework+" "+mine, false
+	if module.IsPseudoVersion(ours) {
+		what, ahead = "this build is for the commits of "+framework+" after "+mine, !module.IsPseudoVersion(theirs)
+	}
+	if mine == "" || its == "" || mine == its && !ahead {
 		return ""
 	}
-	notice := fmt.Sprintf("laravelgolint: some reports may be wrong, since this release is for %s %s and the project has %s", framework, mine, theirs)
+	notice := fmt.Sprintf("laravelgolint: some reports may be wrong, since %s and the project has %s", what, theirs)
 	switch {
 	case semver.Compare(its, mine) > 0:
 		notice += ": update laravelgolint"
@@ -53,7 +59,7 @@ func compare(ours, theirs string) string {
 
 // mirrored is the version whose rules the analyzers mirror. A build with go tool may link
 // another one, so it isn't read from the binary.
-const mirrored = "v0.7.0"
+const mirrored = "v0.7.1-0.20261230220945-37b0a07c2afe"
 
 // required is the version that the module in the current folder builds with, or "" when there is
 // none, or when a folder replaces it.

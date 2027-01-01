@@ -16,8 +16,27 @@ func TestCompare(t *testing.T) {
 		{"v0.3.0", wrong + "v0.3.0: use laravelgolint v0.3.x\n"},
 		{"v0.2.0", wrong + "v0.2.0\n"},
 		{"v0.10.0", wrong + "v0.10.0: update laravelgolint\n"},
+		{"v0.7.1-0.20261230220945-37b0a07c2afe", ""},
 	} {
 		if got := compare("v0.7.0", c.theirs); got != c.want {
+			t.Errorf("a project with %q gets %q, not %q", c.theirs, got, c.want)
+		}
+	}
+}
+
+// TestCompareForAnUnreleasedVersion is for a linter that is built from commits after v0.7.0.
+func TestCompareForAnUnreleasedVersion(t *testing.T) {
+	const wrong = "laravelgolint: some reports may be wrong, since this build is for the commits of go.laravel.com after v0.7 and the project has "
+	for _, c := range []struct{ theirs, want string }{
+		{"v0.7.1-0.20261230220945-37b0a07c2afe", ""},
+		{"v0.7.1-0.20270105120000-0123456789ab", ""},
+		{"", ""},
+		{"v0.7.0", wrong + "v0.7.0: use laravelgolint v0.7.x\n"},
+		{"v0.7.1", wrong + "v0.7.1: use laravelgolint v0.7.x\n"},
+		{"v0.6.1", wrong + "v0.6.1: use laravelgolint v0.6.x\n"},
+		{"v0.8.0", wrong + "v0.8.0: update laravelgolint\n"},
+	} {
+		if got := compare("v0.7.1-0.20261230220945-37b0a07c2afe", c.theirs); got != c.want {
 			t.Errorf("a project with %q gets %q, not %q", c.theirs, got, c.want)
 		}
 	}
